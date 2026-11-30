@@ -6,45 +6,9 @@ import (
 	"log"
 )
 
-type driver struct {
-	ID string `json:"id"`
-	vehicle
-	First     string `json:"firstName"`
-	Last      string `json:"lastName"`
-	Available bool   `json:"isAvailable"`
-	coordinates
-}
-
-type vehicle struct {
-	CarPlate string `json:"carPlate"`
-	Brand    string `json:"brand"`
-	Model    string `json:"model"`
-	CarType  `json:"carType"`
-}
-
-type CarType string
-
-const (
-	CarTypeSedan     CarType = "Sedan"
-	CarTypeSUV       CarType = "SUV"
-	CarTypeHatchback CarType = "Hatchback"
-)
-
 type coordinates struct {
 	Latitude  float64 `json:"latitude"`
 	Longitude float64 `json:"longitude"`
-}
-
-// constructor
-func newDriver(id string, vehicle vehicle, firstName, lastName string, coordinates coordinates) driver {
-	return driver{
-		ID:          id,
-		vehicle:     vehicle,
-		First:       firstName,
-		Last:        lastName,
-		Available:   true,
-		coordinates: coordinates,
-	}
 }
 
 func main() {
@@ -91,4 +55,15 @@ func main() {
 		fmt.Printf("(Lat, Long): (%.4f, %.4f)\n", d.Latitude, d.Longitude)
 		fmt.Printf("Driving a %s %s. \nCar number plate: %s\n\n", d.Brand, d.Model, d.vehicle.CarPlate)
 	}
+
+	// check distance
+	var pointA = coordinates{
+		Latitude: 3.1579,
+		Longitude: 101.7116,
+	}
+	var pointB = coordinates{
+		Latitude: 3.0731,
+		Longitude: 101.6070,
+	}
+	fmt.Printf("Distance from KLCC to Sunway Pyramid: %f\n", findDistanceToDriver(pointA, pointB)) 
 }
