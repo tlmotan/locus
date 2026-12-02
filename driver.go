@@ -3,10 +3,10 @@ package main
 type driver struct {
 	ID string `json:"id"`
 	vehicle
-	First     string `json:"firstName"`
-	Last      string `json:"lastName"`
-	Available bool   `json:"isAvailable"`
-	coordinates
+	First     string      `json:"firstName"`
+	Last      string      `json:"lastName"`
+	Available bool        `json:"isAvailable"`
+	Location  coordinates `json:"location"`
 }
 
 type vehicle struct {
@@ -25,13 +25,13 @@ const (
 )
 
 // constructor
-func newDriver(id string, vehicle vehicle, firstName, lastName string, coordinates coordinates) driver {
+func newDriver(id string, vehicle vehicle, firstName, lastName string, location coordinates) driver {
 	return driver{
-		ID:          id,
-		vehicle:     vehicle,
-		First:       firstName,
-		Last:        lastName,
-		Available:   true,
-		coordinates: coordinates,
+		ID:        id,
+		vehicle:   vehicle,
+		First:     firstName,
+		Last:      lastName,
+		Available: true,
+		Location:  location,
 	}
 }

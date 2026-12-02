@@ -52,7 +52,7 @@ func main() {
 	for _, d := range drivers {
 		var name = d.First + " " + d.Last
 		fmt.Printf("%s at location:\n", name)
-		fmt.Printf("(Lat, Long): (%.4f, %.4f)\n", d.Latitude, d.Longitude)
+		fmt.Printf("(Lat, Long): (%.4f, %.4f)\n", d.Location.Latitude, d.Location.Longitude)
 		fmt.Printf("Driving a %s %s. \nCar number plate: %s\n\n", d.Brand, d.Model, d.vehicle.CarPlate)
 	}
 
@@ -80,4 +80,20 @@ func main() {
 		Longitude: 101.6070,
 	}
 	fmt.Printf("Distance from KLCC to Sunway Pyramid: %.2f km\n", haversine(pointA, pointB))
+
+	nearest, ok := linearSearch(p.Pickup, drivers)
+	if !ok {
+		fmt.Println("No drivers available")
+	} else {
+		fmt.Printf("Nearest driver: %s %s\n", nearest.First, nearest.Last)
+	}
+
+	// skip case: the closest driver (driver-2) is unavailable
+	drivers[1].Available = false
+	nearest, ok = linearSearch(p.Pickup, drivers)
+	if !ok {
+		fmt.Println("No drivers available")
+	} else {
+		fmt.Printf("Nearest driver with %s unavailable: %s %s\n", drivers[1].ID, nearest.First, nearest.Last)
+	}
 }

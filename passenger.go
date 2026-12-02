@@ -1,6 +1,8 @@
 package main
 
-import "math"
+import (
+	"math"
+)
 
 const earthRadius int = 6371
 
@@ -9,8 +11,8 @@ type passenger struct {
 	Last                     string  `json:"last"`
 	DistanceToAssignedDriver float64 `json:"distanceToAssignedDriver"`
 	Status                   `json:"status"`
-	Pickup                   coordinates
-	Destination              coordinates
+	Pickup                   coordinates `json:"pickup"`
+	Destination              coordinates `json:"destination"`
 }
 
 type Status int
@@ -56,4 +58,26 @@ func haversine(from, to coordinates) float64 {
 
 func convertDegreeToRadian(degree float64) float64 {
 	return degree * (math.Pi / 180)
+}
+
+func linearSearch(pickupLocation coordinates, drivers []driver) (driver, bool) {
+	// linear search to find the nearest driver
+	var nearestDriver driver
+	var found = false
+	var minNearest = math.Inf(1)
+
+	for _, d := range drivers {
+		if !d.Available {
+			continue
+		}
+
+		var distance = haversine(pickupLocation, d.Location)
+		if distance < minNearest {
+			nearestDriver = d
+			minNearest = distance
+			found = true
+		}
+	}
+
+	return nearestDriver, found
 }
