@@ -81,17 +81,18 @@ func main() {
 	}
 	fmt.Printf("Distance from KLCC to Sunway Pyramid: %.2f km\n", haversine(pointA, pointB))
 
-	nearest, ok := linearSearch(p.Pickup, drivers)
-	if !ok {
+	nearest := linearSearch(p.Pickup, drivers)
+
+	if nearest == nil {
 		fmt.Println("No drivers available")
 	} else {
-		fmt.Printf("Nearest driver: %s %s\n", nearest.First, nearest.Last)
+		fmt.Printf("Nearest driver: %s %s %t\n", nearest.First, nearest.Last, nearest.Available)
+		nearest.Available = false
 	}
 
 	// skip case: the closest driver (driver-2) is unavailable
-	drivers[1].Available = false
-	nearest, ok = linearSearch(p.Pickup, drivers)
-	if !ok {
+	nearest = linearSearch(p.Pickup, drivers)
+	if nearest == nil {
 		fmt.Println("No drivers available")
 	} else {
 		fmt.Printf("Nearest driver with %s unavailable: %s %s\n", drivers[1].ID, nearest.First, nearest.Last)

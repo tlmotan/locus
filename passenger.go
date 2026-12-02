@@ -60,24 +60,23 @@ func convertDegreeToRadian(degree float64) float64 {
 	return degree * (math.Pi / 180)
 }
 
-func linearSearch(pickupLocation coordinates, drivers []driver) (driver, bool) {
+func linearSearch(pickupLocation coordinates, drivers []driver) *driver {
 	// linear search to find the nearest driver
-	var nearestDriver driver
-	var found = false
+	var nearestDriver *driver
 	var minNearest = math.Inf(1)
 
-	for _, d := range drivers {
-		if !d.Available {
+	for i := range drivers {
+		if !drivers[i].Available {
 			continue
 		}
 
-		var distance = haversine(pickupLocation, d.Location)
+		var distance = haversine(pickupLocation, drivers[i].Location)
 		if distance < minNearest {
-			nearestDriver = d
+
+			nearestDriver = &drivers[i]
 			minNearest = distance
-			found = true
 		}
 	}
 
-	return nearestDriver, found
+	return nearestDriver
 }
