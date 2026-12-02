@@ -24,8 +24,6 @@ const (
 	CarTypeHatchback CarType = "Hatchback"
 )
 
-
-
 // constructor
 func newDriver(id string, vehicle vehicle, firstName, lastName string, coordinates coordinates) driver {
 	return driver{

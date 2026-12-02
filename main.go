@@ -56,14 +56,28 @@ func main() {
 		fmt.Printf("Driving a %s %s. \nCar number plate: %s\n\n", d.Brand, d.Model, d.vehicle.CarPlate)
 	}
 
+	// passenger travelling from Sunway University to KLCC
+	p := newPassenger("Nurul", "Aisyah", Pending,
+		coordinates{
+			Latitude:  3.0671,
+			Longitude: 101.6035,
+		},
+		coordinates{
+			Latitude:  3.1579,
+			Longitude: 101.7116,
+		})
+	fmt.Printf("Passenger %s %s\n", p.First, p.Last)
+	fmt.Printf("Pickup (Lat, Long): (%.4f, %.4f)\n", p.Pickup.Latitude, p.Pickup.Longitude)
+	fmt.Printf("Destination (Lat, Long): (%.4f, %.4f)\n\n", p.Destination.Latitude, p.Destination.Longitude)
+
 	// check distance
 	var pointA = coordinates{
-		Latitude: 3.1579,
+		Latitude:  3.1579,
 		Longitude: 101.7116,
 	}
 	var pointB = coordinates{
-		Latitude: 3.0731,
+		Latitude:  3.0731,
 		Longitude: 101.6070,
 	}
-	fmt.Printf("Distance from KLCC to Sunway Pyramid: %f\n", findDistanceToDriver(pointA, pointB)) 
+	fmt.Printf("Distance from KLCC to Sunway Pyramid: %.2f km\n", haversine(pointA, pointB))
 }

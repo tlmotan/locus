@@ -5,15 +5,12 @@ import "math"
 const earthRadius int = 6371
 
 type passenger struct {
-	First string `json:"first"`
-	Last  string `json:"last"`
-	// let's assume for now only one passenger for each driver
-	// PassengerPax int    `json:"passengerPax"`
-	// AssignedDriver driver `json:"assignedDriver"`
+	First                    string  `json:"first"`
+	Last                     string  `json:"last"`
 	DistanceToAssignedDriver float64 `json:"distanceToAssignedDriver"`
 	Status                   `json:"status"`
-	coordinates
-	destination
+	Pickup                   coordinates
+	Destination              coordinates
 }
 
 type Status int
@@ -24,34 +21,30 @@ const (
 	Cancelled Status = 2
 )
 
-type destination struct {
-	Latitude  float64 `json:"latitude"`
-	Longitude float64 `json:"longitude"`
-}
-
-func newPassenger(first, last string, passengerCoordinates coordinates, assignedDriver driver) passenger {
+func newPassenger(first, last string, status Status, pickupCoordinates coordinates, destination coordinates) passenger {
 	return passenger{
-		First: first,
-		Last:  last,
-		DistanceToAssignedDriver: findDistanceToDriver(
-			passengerCoordinates,
-			assignedDriver.coordinates),
+		First:                    first,
+		Last:                     last,
+		DistanceToAssignedDriver: 0,
+		Status:                   status,
+		Pickup:                   pickupCoordinates,
+		Destination:              destination,
 	}
 }
 
-func findDistanceToDriver(passengerCoordinates, driverCoordinates coordinates) float64 {
+func haversine(from, to coordinates) float64 {
 	// Haversine Formula to find distance between two objects on a curved surface
-	var passsengerLatRads = convertDegreeToRadian(passengerCoordinates.Latitude)
-	var passengerLngRads = convertDegreeToRadian(passengerCoordinates.Longitude)
+	var fromLatRads = convertDegreeToRadian(from.Latitude)
+	var fromLngRads = convertDegreeToRadian(from.Longitude)
 
-	var driverLatRads = convertDegreeToRadian(driverCoordinates.Latitude)
-	var driverLngRads = convertDegreeToRadian(driverCoordinates.Longitude)
+	var toLatRads = convertDegreeToRadian(to.Latitude)
+	var toLngRads = convertDegreeToRadian(to.Longitude)
 
-	var dLat = driverLatRads - passsengerLatRads
-	var dLng = driverLngRads - passengerLngRads
+	var dLat = toLatRads - fromLatRads
+	var dLng = toLngRads - fromLngRads
 
-	var a = math.Pow(math.Sin(dLat/2), 2)  + 
-			math.Cos(passsengerLatRads) * math.Cos(driverLatRads) *
+	var a = math.Pow(math.Sin(dLat/2), 2) +
+		math.Cos(fromLatRads)*math.Cos(toLatRads)*
 			math.Pow(math.Sin(dLng/2), 2)
 
 	// Angle between two points as seen from Earth's centre
