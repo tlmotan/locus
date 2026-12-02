@@ -1,5 +1,10 @@
 package main
 
+// interface
+type DriverStore interface {
+	GetDriver(id string) (*passenger, error)
+}
+
 type driver struct {
 	ID string `json:"id"`
 	vehicle

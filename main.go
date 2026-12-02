@@ -57,7 +57,7 @@ func main() {
 	}
 
 	// passenger travelling from Sunway University to KLCC
-	p := newPassenger("Nurul", "Aisyah", Pending,
+	p := newPassenger("passenger-1", "Nurul", "Aisyah", Pending,
 		coordinates{
 			Latitude:  3.0671,
 			Longitude: 101.6035,

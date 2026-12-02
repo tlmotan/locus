@@ -4,9 +4,11 @@ import (
 	"math"
 )
 
+// const
 const earthRadius int = 6371
 
 type passenger struct {
+	ID                       string  `json:"id"`
 	First                    string  `json:"first"`
 	Last                     string  `json:"last"`
 	DistanceToAssignedDriver float64 `json:"distanceToAssignedDriver"`
@@ -23,8 +25,9 @@ const (
 	Cancelled Status = 2
 )
 
-func newPassenger(first, last string, status Status, pickupCoordinates coordinates, destination coordinates) passenger {
+func newPassenger(id, first, last string, status Status, pickupCoordinates coordinates, destination coordinates) passenger {
 	return passenger{
+		ID:                       id,
 		First:                    first,
 		Last:                     last,
 		DistanceToAssignedDriver: 0,
