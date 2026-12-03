@@ -20,9 +20,9 @@ type passenger struct {
 type Status int
 
 const (
-	Pending   Status = iota
-	Available Status = 1
-	Cancelled Status = 2
+	Pending Status = iota
+	Matched
+	Cancelled
 )
 
 func newPassenger(id, first, last string, status Status, pickupCoordinates coordinates, destination coordinates) passenger {
