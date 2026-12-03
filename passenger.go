@@ -15,6 +15,7 @@ type passenger struct {
 	Status                   `json:"status"`
 	Pickup                   coordinates `json:"pickup"`
 	Destination              coordinates `json:"destination"`
+	AssignedDriver           *driver
 }
 
 type Status int
@@ -74,13 +75,26 @@ func linearSearch(pickupLocation coordinates, drivers []driver) *driver {
 			continue
 		}
 
-		var distance = haversine(pickupLocation, drivers[i].Location)
-		if distance < minNearest {
+		distanceToDriver := haversine(pickupLocation, drivers[i].Location)
+		if distanceToDriver < minNearest {
 
 			nearestDriver = &drivers[i]
-			minNearest = distance
+			minNearest = distanceToDriver
 		}
 	}
 
 	return nearestDriver
+}
+
+func matchPassenger(p *passenger, drivers []driver) *driver {
+	d := linearSearch(p.Pickup, drivers)
+
+	if d != nil {
+		d.Available = false
+		p.Status = Matched
+		p.DistanceToAssignedDriver = haversine(p.Pickup, d.Location)
+		p.AssignedDriver = d
+	}
+
+	return d
 }

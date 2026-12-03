@@ -178,3 +178,46 @@ func TestDriverReservation(t *testing.T) {
 		t.Errorf("got %s, want %s", secondGot.ID, test.wantID)
 	}
 }
+
+func TestCollision(t *testing.T) {
+	test := struct {
+		name                   string
+		drivers                []driver
+		passengers             []passenger
+		wantDriverIDPassenger1 string
+		wantDriverIDPassenger2 string
+	}{
+		name: "Two passengers assigned to one driver. Double-booking.",
+		drivers: []driver{
+			{ID: "driver-1", Available: true, Location: coordinates{Latitude: 3.0750, Longitude: 101.5860}},
+			{ID: "driver-2", Available: true, Location: coordinates{Latitude: 3.0750, Longitude: 101.5860}},
+		},
+		passengers: []passenger{
+			{ID: "passenger-1", Pickup: coordinates{Latitude: 3.002771, Longitude: 101.541024}},
+			{ID: "passenger-2", Pickup: coordinates{Latitude: 3.002771, Longitude: 101.541024}},
+		},
+		wantDriverIDPassenger1: "driver-1",
+		wantDriverIDPassenger2: "driver-2",
+	}
+
+	got := matchPassenger(&test.passengers[0], test.drivers)
+
+	if got == nil {
+		t.Fatalf("got nil, want %s", test.wantDriverIDPassenger1)
+	}
+
+	if got.ID != test.wantDriverIDPassenger1 {
+		t.Errorf("want %s, got %s", test.wantDriverIDPassenger1, got.ID)
+	}
+
+	newGot := matchPassenger(&test.passengers[1], test.drivers)
+
+	if newGot == nil {
+		t.Fatalf("got nil, want %s", test.wantDriverIDPassenger2)
+	}
+
+	if newGot.ID != test.wantDriverIDPassenger2 {
+		t.Errorf("want %s, got %s. Double-assignment has occured", test.wantDriverIDPassenger2, newGot.ID)
+	}
+
+}
