@@ -22,6 +22,7 @@ type Status int
 const (
 	Pending Status = iota
 	Matched
+	InRide
 	Cancelled
 )
 
