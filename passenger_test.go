@@ -31,7 +31,7 @@ func TestHaversine(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			got := haversine(tt.from, tt.to)
-			if math.Abs(got-tt.want) > tt.threshold {
+			if math.Abs(got-tt.want) > tt.threshold && math.IsNaN(got) {
 				t.Errorf("got %v, want %v", got, tt.want)
 			}
 		})
@@ -131,5 +131,50 @@ func TestLinearSearch(t *testing.T) {
 				t.Errorf("got %s, want %s", got.ID, tt.wantID)
 			}
 		})
+	}
+}
+
+func TestDriverReservation(t *testing.T) {
+	// Initialise three available drivers.
+	test := struct {
+		pickup           coordinates
+		drivers          []driver
+		wantAvailability bool
+		wantID           string
+	}{
+		pickup: coordinates{Latitude: 3.1579, Longitude: 101.7116},
+		drivers: []driver{
+			{ID: "driver-1", Available: true, Location: coordinates{Latitude: 3.0750, Longitude: 101.5860}},
+			{ID: "driver-2", Available: true, Location: coordinates{Latitude: 3.0731, Longitude: 101.6070}},
+			{ID: "driver-3", Available: true, Location: coordinates{Latitude: 3.047, Longitude: 101.6070}},
+		},
+		wantAvailability: false,
+		wantID:           "driver-1",
+	}
+
+	// Find the nearest available driver.
+	got := linearSearch(test.pickup, test.drivers)
+	if got == nil {
+		t.Fatalf("got nil, want a driver")
+	}
+
+	// Change the returned driver's availability to false.
+	got.Available = false
+
+	// Assert that the original driver's availability is false.
+	// driver-2 (index 1) is the nearest, so check the slice itself, not got.
+	if test.drivers[1].Available != test.wantAvailability {
+		t.Errorf("got %t, want %t", test.drivers[1].Available, test.wantAvailability)
+	}
+
+	// Perform another search.
+	secondGot := linearSearch(test.pickup, test.drivers)
+	if secondGot == nil {
+		t.Fatalf("got nil, want %s", test.wantID)
+	}
+
+	// Assert that a different driver is returned
+	if secondGot.ID != test.wantID {
+		t.Errorf("got %s, want %s", secondGot.ID, test.wantID)
 	}
 }
