@@ -31,7 +31,7 @@ func TestHaversine(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			got := haversine(tt.from, tt.to)
-			if math.Abs(got-tt.want) > tt.threshold && math.IsNaN(got) {
+			if math.Abs(got-tt.want) > tt.threshold || math.IsNaN(got) {
 				t.Errorf("got %v, want %v", got, tt.want)
 			}
 		})
