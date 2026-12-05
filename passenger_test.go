@@ -181,11 +181,15 @@ func TestDriverReservation(t *testing.T) {
 
 func TestCollision(t *testing.T) {
 	test := struct {
-		name                   string
-		drivers                []driver
-		passengers             []passenger
-		wantDriverIDPassenger1 string
-		wantDriverIDPassenger2 string
+		name                         string
+		drivers                      []driver
+		passengers                   []passenger
+		wantDriverIDPassenger1       string
+		wantDriverIDPassenger2       string
+		wantPassenger1Status         Status
+		wantPassenger2Status         Status
+		wantDriver1AvailabilityPass1 bool
+		wantDriver2AvailabilityPass2 bool
 	}{
 		name: "Two passengers assigned to one driver. Double-booking.",
 		drivers: []driver{
@@ -196,8 +200,12 @@ func TestCollision(t *testing.T) {
 			{ID: "passenger-1", Pickup: coordinates{Latitude: 3.002771, Longitude: 101.541024}},
 			{ID: "passenger-2", Pickup: coordinates{Latitude: 3.002771, Longitude: 101.541024}},
 		},
-		wantDriverIDPassenger1: "driver-1",
-		wantDriverIDPassenger2: "driver-2",
+		wantDriverIDPassenger1:       "driver-1",
+		wantDriverIDPassenger2:       "driver-2",
+		wantPassenger1Status:         Matched,
+		wantPassenger2Status:         Matched,
+		wantDriver1AvailabilityPass1: false,
+		wantDriver2AvailabilityPass2: false,
 	}
 
 	got := matchPassenger(&test.passengers[0], test.drivers)
@@ -210,6 +218,19 @@ func TestCollision(t *testing.T) {
 		t.Errorf("want %s, got %s", test.wantDriverIDPassenger1, got.ID)
 	}
 
+	if test.passengers[0].Status != test.wantPassenger1Status {
+		t.Errorf("want %v, got %v", test.wantPassenger1Status, test.passengers[0].Status)
+	}
+
+	// The passenger must point at the driver inside the slice, not at a copy.
+	if test.passengers[0].AssignedDriver != &test.drivers[0] {
+		t.Errorf("passenger-1 AssignedDriver does not point to %s in the driver slice", test.wantDriverIDPassenger1)
+	}
+
+	if test.drivers[0].Available != test.wantDriver1AvailabilityPass1 {
+		t.Errorf("want %t, got %t", test.wantDriver1AvailabilityPass1, test.drivers[0].Available)
+	}
+
 	newGot := matchPassenger(&test.passengers[1], test.drivers)
 
 	if newGot == nil {
@@ -220,4 +241,129 @@ func TestCollision(t *testing.T) {
 		t.Errorf("want %s, got %s. Double-assignment has occured", test.wantDriverIDPassenger2, newGot.ID)
 	}
 
+	if test.passengers[1].Status != test.wantPassenger2Status {
+		t.Errorf("want %v, got %v", test.wantPassenger2Status, test.passengers[1].Status)
+	}
+
+	if test.passengers[1].AssignedDriver != &test.drivers[1] {
+		t.Errorf("passenger-2 AssignedDriver does not point to %s in the driver slice", test.wantDriverIDPassenger2)
+	}
+
+	if test.drivers[1].Available != test.wantDriver2AvailabilityPass2 {
+		t.Errorf("want %t, got %t", test.wantDriver2AvailabilityPass2, test.drivers[1].Available)
+	}
+}
+
+func TestMatchPassengerNoDriverAvailable(t *testing.T) {
+	tests := []struct {
+		name    string
+		drivers []driver
+	}{
+		{name: "nil driver slice", drivers: nil},
+		{name: "empty driver slice", drivers: []driver{}},
+		{
+			name: "all drivers unavailable",
+			drivers: []driver{
+				{ID: "driver-1", Available: false, Location: coordinates{Latitude: 3.0750, Longitude: 101.5860}},
+				{ID: "driver-2", Available: false, Location: coordinates{Latitude: 3.0731, Longitude: 101.6070}},
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			p := passenger{ID: "passenger-1", Pickup: coordinates{Latitude: 3.1579, Longitude: 101.7116}}
+
+			got := matchPassenger(&p, tt.drivers)
+
+			if got != nil {
+				t.Errorf("got %s, want nil", got.ID)
+			}
+
+			// A failed match must leave the passenger untouched.
+			if p.Status != Pending {
+				t.Errorf("status: want %v, got %v", Pending, p.Status)
+			}
+
+			if p.AssignedDriver != nil {
+				t.Errorf("AssignedDriver: want nil, got %s", p.AssignedDriver.ID)
+			}
+
+			if p.DistanceToAssignedDriver != 0 {
+				t.Errorf("DistanceToAssignedDriver: want 0, got %v", p.DistanceToAssignedDriver)
+			}
+		})
+	}
+}
+
+func TestMatchPassengerRecordsDistance(t *testing.T) {
+	// KLCC pickup, driver at Sunway Pyramid: 14.96 km, the same pair as TestHaversine.
+	p := passenger{ID: "passenger-1", Pickup: coordinates{Latitude: 3.1579, Longitude: 101.7116}}
+	drivers := []driver{
+		{ID: "driver-1", Available: true, Location: coordinates{Latitude: 3.0731, Longitude: 101.6070}},
+	}
+	want := 14.96
+	threshold := 0.01
+
+	if got := matchPassenger(&p, drivers); got == nil {
+		t.Fatalf("got nil, want driver-1")
+	}
+
+	if math.Abs(p.DistanceToAssignedDriver-want) > threshold || math.IsNaN(p.DistanceToAssignedDriver) {
+		t.Errorf("DistanceToAssignedDriver: want %v, got %v", want, p.DistanceToAssignedDriver)
+	}
+}
+
+func TestNewPassenger(t *testing.T) {
+	pickup := coordinates{Latitude: 3.0671, Longitude: 101.6035}
+	destination := coordinates{Latitude: 3.1579, Longitude: 101.7116}
+
+	p := newPassenger("passenger-1", "Nurul", "Aisyah", Pending, pickup, destination)
+
+	if p.ID != "passenger-1" || p.First != "Nurul" || p.Last != "Aisyah" {
+		t.Errorf("identity: got %s %s %s", p.ID, p.First, p.Last)
+	}
+
+	if p.Pickup != pickup {
+		t.Errorf("pickup: want %v, got %v", pickup, p.Pickup)
+	}
+
+	if p.Destination != destination {
+		t.Errorf("destination: want %v, got %v", destination, p.Destination)
+	}
+
+	// A new passenger has no driver yet.
+	if p.Status != Pending {
+		t.Errorf("status: want %v, got %v", Pending, p.Status)
+	}
+
+	if p.AssignedDriver != nil {
+		t.Errorf("AssignedDriver: want nil, got %s", p.AssignedDriver.ID)
+	}
+
+	if p.DistanceToAssignedDriver != 0 {
+		t.Errorf("DistanceToAssignedDriver: want 0, got %v", p.DistanceToAssignedDriver)
+	}
+}
+
+func TestConvertDegreeToRadian(t *testing.T) {
+	tests := []struct {
+		name   string
+		degree float64
+		want   float64
+	}{
+		{name: "zero", degree: 0, want: 0},
+		{name: "right angle", degree: 90, want: math.Pi / 2},
+		{name: "half turn", degree: 180, want: math.Pi},
+		{name: "negative", degree: -90, want: -math.Pi / 2},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := convertDegreeToRadian(tt.degree)
+			if math.Abs(got-tt.want) > 1e-12 {
+				t.Errorf("got %v, want %v", got, tt.want)
+			}
+		})
+	}
 }
