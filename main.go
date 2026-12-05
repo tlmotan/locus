@@ -81,20 +81,33 @@ func main() {
 	}
 	fmt.Printf("Distance from KLCC to Sunway Pyramid: %.2f km\n", haversine(pointA, pointB))
 
-	nearest := linearSearch(p.Pickup, drivers)
+	nearest := matchPassenger(&p, drivers)
 
 	if nearest == nil {
 		fmt.Println("No drivers available")
 	} else {
-		fmt.Printf("Nearest driver: %s %s %t\n", nearest.First, nearest.Last, nearest.Available)
-		nearest.Available = false
+		fmt.Printf("%s %s is %v with driver %s %s, %.2f km away\n",
+			p.First, p.Last, p.Status, nearest.First, nearest.Last, p.DistanceToAssignedDriver)
 	}
 
-	// skip case: the closest driver (driver-2) is unavailable
-	nearest = linearSearch(p.Pickup, drivers)
+	// skip case: a second passenger at the same pickup (Sunway University),
+	// travelling to Mid Valley. The closest driver (driver-2) is now taken,
+	// so the next nearest one must be assigned.
+	p2 := newPassenger("passenger-2", "Wei Jie", "Lim", Pending,
+		coordinates{
+			Latitude:  3.0671,
+			Longitude: 101.6035,
+		},
+		coordinates{
+			Latitude:  3.1176,
+			Longitude: 101.6776,
+		})
+
+	nearest = matchPassenger(&p2, drivers)
 	if nearest == nil {
 		fmt.Println("No drivers available")
 	} else {
-		fmt.Printf("Nearest driver with %s unavailable: %s %s\n", drivers[1].ID, nearest.First, nearest.Last)
+		fmt.Printf("%s %s is %v with driver %s %s, %.2f km away (%s was already taken)\n",
+			p2.First, p2.Last, p2.Status, nearest.First, nearest.Last, p2.DistanceToAssignedDriver, drivers[1].ID)
 	}
 }

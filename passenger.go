@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"math"
 )
 
@@ -8,11 +9,11 @@ import (
 const earthRadius int = 6371
 
 type passenger struct {
-	ID                       string  `json:"id"`
-	First                    string  `json:"first"`
-	Last                     string  `json:"last"`
-	DistanceToAssignedDriver float64 `json:"distanceToAssignedDriver"`
-	Status                   `json:"status"`
+	ID                       string      `json:"id"`
+	First                    string      `json:"first"`
+	Last                     string      `json:"last"`
+	DistanceToAssignedDriver float64     `json:"distanceToAssignedDriver"`
+	Status                   Status      `json:"status"`
 	Pickup                   coordinates `json:"pickup"`
 	Destination              coordinates `json:"destination"`
 	AssignedDriver           *driver
@@ -26,6 +27,21 @@ const (
 	InRide
 	Cancelled
 )
+
+func (s Status) String() string {
+	switch s {
+	case Cancelled:
+		return "Cancelled"
+	case InRide:
+		return "InRide"
+	case Matched:
+		return "Matched"
+	case Pending:
+		return "Pending"
+	default:
+		return fmt.Sprintf("Status(%d)", int(s))
+	}
+}
 
 func newPassenger(id, first, last string, status Status, pickupCoordinates coordinates, destination coordinates) passenger {
 	return passenger{
@@ -87,6 +103,10 @@ func linearSearch(pickupLocation coordinates, drivers []driver) *driver {
 }
 
 func matchPassenger(p *passenger, drivers []driver) *driver {
+	if p.Status != Pending {
+		return nil
+	}
+
 	d := linearSearch(p.Pickup, drivers)
 
 	if d != nil {

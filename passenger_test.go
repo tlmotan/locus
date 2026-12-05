@@ -367,3 +367,47 @@ func TestConvertDegreeToRadian(t *testing.T) {
 		})
 	}
 }
+
+func TestMatchPassengerAlreadyMatched(t *testing.T) {
+	test := struct {
+		name                    string
+		passenger               passenger
+		drivers                 []driver
+		wantDriverID            string
+		wantDriver2Availability bool
+	}{
+		name:      "One passenger two available",
+		passenger: newPassenger("passenger-1", "Timothy", "Tan", Pending, coordinates{Latitude: 3.002771, Longitude: 101.541024}, coordinates{Latitude: 3.1579, Longitude: 101.7116}),
+		drivers: []driver{
+			{ID: "driver-1", Available: true, Location: coordinates{Latitude: 3.0750, Longitude: 101.5860}},
+			{ID: "driver-2", Available: true, Location: coordinates{Latitude: 3.0731, Longitude: 101.6070}},
+		},
+		wantDriverID:            "driver-1",
+		wantDriver2Availability: true,
+	}
+
+	got := matchPassenger(&test.passenger, test.drivers)
+
+	if got == nil {
+		t.Fatalf("got nil, want %s", test.wantDriverID)
+	}
+
+	if got.ID != test.wantDriverID {
+		t.Errorf("want %s got %s", test.wantDriverID, got.ID)
+	}
+
+	gotSecondMatch := matchPassenger(&test.passenger, test.drivers)
+
+	if gotSecondMatch != nil {
+		t.Errorf("got %s, want %v", gotSecondMatch.ID, nil)
+	}
+
+	if test.drivers[1].Available != test.wantDriver2Availability {
+		t.Errorf("got %t, want %t", test.drivers[1].Available, test.wantDriver2Availability)
+	}
+
+	// The passenger must still point at the first driver in the slice.
+	if test.passenger.AssignedDriver != &test.drivers[0] {
+		t.Errorf("AssignedDriver no longer points to %s in the driver slice", test.wantDriverID)
+	}
+}
