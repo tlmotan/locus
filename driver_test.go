@@ -2,6 +2,8 @@ package main
 
 import "testing"
 
+// TestNewDriver checks that newDriver copies its arguments into the right
+// fields and starts the driver as available.
 func TestNewDriver(t *testing.T) {
 	v := vehicle{CarPlate: "SYJ1234", Brand: "Perodua", Model: "MyVi", CarType: CarTypeHatchback}
 	location := coordinates{Latitude: 3.0750, Longitude: 101.5860}

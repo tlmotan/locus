@@ -4,7 +4,11 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"sync"
 )
+
+
+var wg sync.WaitGroup
 
 type coordinates struct {
 	Latitude  float64 `json:"latitude"`

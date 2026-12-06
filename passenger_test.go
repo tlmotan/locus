@@ -1,10 +1,15 @@
 package main
 
 import (
+	"fmt"
 	"math"
 	"testing"
 )
 
+
+// TestHaversine checks that haversine returns the great-circle distance in
+// kilometres between two coordinates. Results are compared within a threshold
+// because floating-point distances are never exact.
 func TestHaversine(t *testing.T) {
 	tests := []struct {
 		name      string
@@ -38,6 +43,9 @@ func TestHaversine(t *testing.T) {
 	}
 }
 
+// TestLinearSearch checks that linearSearch returns the nearest available
+// driver to a pickup point and skips unavailable ones. It returns nil when no
+// driver can be chosen, and the earlier driver in the slice wins a tie.
 func TestLinearSearch(t *testing.T) {
 	tests := []struct {
 		name    string
@@ -134,6 +142,9 @@ func TestLinearSearch(t *testing.T) {
 	}
 }
 
+// TestDriverReservation checks that linearSearch returns a pointer into the
+// driver slice rather than a copy. Marking the returned driver unavailable
+// must change the slice, so the next search picks a different driver.
 func TestDriverReservation(t *testing.T) {
 	// Initialise three available drivers.
 	test := struct {
@@ -179,6 +190,9 @@ func TestDriverReservation(t *testing.T) {
 	}
 }
 
+// TestCollision checks that two passengers matched one after the other never
+// share a driver (no double-booking). Both drivers sit at the same location,
+// so the second passenger must get driver-2 once driver-1 is taken.
 func TestCollision(t *testing.T) {
 	test := struct {
 		name                         string
@@ -254,6 +268,9 @@ func TestCollision(t *testing.T) {
 	}
 }
 
+// TestMatchPassengerNoDriverAvailable checks that matchPassenger returns nil
+// when there is no driver to assign, and leaves the passenger unchanged:
+// still Pending, with no assigned driver and no recorded distance.
 func TestMatchPassengerNoDriverAvailable(t *testing.T) {
 	tests := []struct {
 		name    string
@@ -296,6 +313,8 @@ func TestMatchPassengerNoDriverAvailable(t *testing.T) {
 	}
 }
 
+// TestMatchPassengerRecordsDistance checks that a successful match stores the
+// pickup-to-driver distance on the passenger.
 func TestMatchPassengerRecordsDistance(t *testing.T) {
 	// KLCC pickup, driver at Sunway Pyramid: 14.96 km, the same pair as TestHaversine.
 	p := passenger{ID: "passenger-1", Pickup: coordinates{Latitude: 3.1579, Longitude: 101.7116}}
@@ -314,6 +333,8 @@ func TestMatchPassengerRecordsDistance(t *testing.T) {
 	}
 }
 
+// TestNewPassenger checks that newPassenger copies its arguments into the
+// right fields and starts the passenger with no assigned driver.
 func TestNewPassenger(t *testing.T) {
 	pickup := coordinates{Latitude: 3.0671, Longitude: 101.6035}
 	destination := coordinates{Latitude: 3.1579, Longitude: 101.7116}
@@ -346,6 +367,8 @@ func TestNewPassenger(t *testing.T) {
 	}
 }
 
+// TestConvertDegreeToRadian checks the degree-to-radian conversion against
+// known angles, including zero and a negative angle.
 func TestConvertDegreeToRadian(t *testing.T) {
 	tests := []struct {
 		name   string
@@ -368,6 +391,9 @@ func TestConvertDegreeToRadian(t *testing.T) {
 	}
 }
 
+// TestMatchPassengerAlreadyMatched checks that matching a passenger who is
+// already Matched does nothing: it returns nil, reserves no second driver, and
+// keeps the passenger's original assignment.
 func TestMatchPassengerAlreadyMatched(t *testing.T) {
 	test := struct {
 		name                    string
@@ -410,4 +436,53 @@ func TestMatchPassengerAlreadyMatched(t *testing.T) {
 	if test.passenger.AssignedDriver != &test.drivers[0] {
 		t.Errorf("AssignedDriver no longer points to %s in the driver slice", test.wantDriverID)
 	}
+}
+
+func TestConccurentMatching(t *testing.T) {
+	test := struct {
+		name                        string
+		drivers                     []driver
+		passengers                  []passenger
+		wantPassengersMatchedAmount int
+	}{
+		name: "100 passengers at Bukit Jalil Stadium compete for 5 drivers",
+		// Five available drivers, each at a clearly different distance from
+		// the stadium (roughly 0.6, 1.1, 1.7, 2.2 and 2.8 km).
+		drivers: []driver{
+			{ID: "driver-1", Available: true, Location: coordinates{Latitude: 3.0596, Longitude: 101.6912}},
+			{ID: "driver-2", Available: true, Location: coordinates{Latitude: 3.0446, Longitude: 101.6912}},
+			{ID: "driver-3", Available: true, Location: coordinates{Latitude: 3.0546, Longitude: 101.7062}},
+			{ID: "driver-4", Available: true, Location: coordinates{Latitude: 3.0746, Longitude: 101.6912}},
+			{ID: "driver-5", Available: true, Location: coordinates{Latitude: 3.0546, Longitude: 101.6662}},
+		},
+		passengers: pendingPassengers(100, bukitJalilStadium),
+	}
+
+	for _, p := range test.passengers {
+		wg.Add(5)
+		go matchPassenger(&p, test.drivers)
+
+		if got == nil {
+			t.Fatalf("got nil, wanted a value")
+		}
+		
+	}
+	wg.Wait()
+}
+
+// bukitJalilStadium is the shared pickup point for the concurrency tests.
+var bukitJalilStadium = coordinates{Latitude: 3.0546, Longitude: 101.6912}
+
+// pendingPassengers returns n Pending passengers, named passenger-1 to
+// passenger-n, who all want to be picked up at the same place.
+func pendingPassengers(n int, pickup coordinates) []passenger {
+	passengers := make([]passenger, n)
+	for i := range passengers {
+		passengers[i] = passenger{
+			ID:     fmt.Sprintf("passenger-%d", i+1),
+			Status: Pending,
+			Pickup: pickup,
+		}
+	}
+	return passengers
 }
