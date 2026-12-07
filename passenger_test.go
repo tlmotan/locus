@@ -570,6 +570,65 @@ func TestConcurrentSamePassenger(t *testing.T) {
 	}
 }
 
+// TestConcurrentEnoughSupply checks that when there are as many drivers as
+// passengers, concurrent matching leaves nobody out: every passenger is
+// Matched, every driver is reserved, and no driver has two passengers.
+func TestConcurrentEnoughSupply(t *testing.T) {
+	var wg sync.WaitGroup
+
+	test := struct {
+		name        string
+		drivers     []driver
+		passengers  []passenger
+		wantMatched int
+	}{
+		name:        "100 passengers at Bukit Jalil Stadium compete for 100 drivers",
+		drivers:     availableDrivers(100, bukitJalilStadium),
+		passengers:  pendingPassengers(100, bukitJalilStadium),
+		wantMatched: 100,
+	}
+
+	for i := range test.passengers {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			matchPassenger(&test.passengers[i], test.drivers)
+		}()
+	}
+	wg.Wait()
+
+	// Count passengers per driver, and how many passengers were matched.
+	counts := make(map[string]int)
+	matched := 0
+	for _, p := range test.passengers {
+		if p.Status == Matched {
+			matched++
+		}
+		if p.AssignedDriver == nil {
+			t.Errorf("%s has no assigned driver", p.ID)
+			continue
+		}
+		counts[p.AssignedDriver.ID]++
+	}
+
+	if matched != test.wantMatched {
+		t.Errorf("matched passengers: got %d, want %d", matched, test.wantMatched)
+	}
+
+	for id, n := range counts {
+		if n > 1 {
+			t.Errorf("%s has more than one passenger: %d", id, n)
+		}
+	}
+
+	// Every driver must have been reserved.
+	for _, d := range test.drivers {
+		if d.Available {
+			t.Errorf("%s is still available", d.ID)
+		}
+	}
+}
+
 // bukitJalilStadium is the shared pickup point for the concurrency tests.
 var bukitJalilStadium = coordinates{Latitude: 3.0546, Longitude: 101.6912}
 
@@ -585,4 +644,22 @@ func pendingPassengers(n int, pickup coordinates) []passenger {
 		}
 	}
 	return passengers
+}
+
+// availableDrivers returns n available drivers, named driver-1 to driver-n.
+// Each one is about 110 m further north of start than the one before, so no
+// two drivers are the same distance away.
+func availableDrivers(n int, start coordinates) []driver {
+	drivers := make([]driver, n)
+	for i := range drivers {
+		drivers[i] = driver{
+			ID:        fmt.Sprintf("driver-%d", i+1),
+			Available: true,
+			Location: coordinates{
+				Latitude:  start.Latitude + 0.001*float64(i+1),
+				Longitude: start.Longitude,
+			},
+		}
+	}
+	return drivers
 }
