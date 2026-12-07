@@ -103,7 +103,6 @@ func linearSearch(pickupLocation coordinates, drivers []driver) *driver {
 }
 
 func matchPassenger(p *passenger, drivers []driver) *driver {
-	defer wg.Done()
 	if p.Status != Pending {
 		return nil
 	}

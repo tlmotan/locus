@@ -3,9 +3,9 @@ package main
 import (
 	"fmt"
 	"math"
+	"sync"
 	"testing"
 )
-
 
 // TestHaversine checks that haversine returns the great-circle distance in
 // kilometres between two coordinates. Results are compared within a threshold
@@ -438,7 +438,9 @@ func TestMatchPassengerAlreadyMatched(t *testing.T) {
 	}
 }
 
-func TestConccurentMatching(t *testing.T) {
+func TestConcurrentMatching(t *testing.T) {
+	var wg sync.WaitGroup
+
 	test := struct {
 		name                        string
 		drivers                     []driver
@@ -455,19 +457,43 @@ func TestConccurentMatching(t *testing.T) {
 			{ID: "driver-4", Available: true, Location: coordinates{Latitude: 3.0746, Longitude: 101.6912}},
 			{ID: "driver-5", Available: true, Location: coordinates{Latitude: 3.0546, Longitude: 101.6662}},
 		},
-		passengers: pendingPassengers(100, bukitJalilStadium),
+		passengers:                  pendingPassengers(100, bukitJalilStadium),
+		wantPassengersMatchedAmount: 5,
 	}
-
-	for _, p := range test.passengers {
-		wg.Add(5)
-		go matchPassenger(&p, test.drivers)
-
-		if got == nil {
-			t.Fatalf("got nil, wanted a value")
-		}
-		
+	for i := range test.passengers {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			matchPassenger(&test.passengers[i], test.drivers)
+		}()
 	}
 	wg.Wait()
+
+	// create map here
+	counts := make(map[string]int)
+	for _, p := range test.passengers {
+		if p.AssignedDriver != nil {
+			counts[p.AssignedDriver.ID]++
+		}
+	}
+
+	for id, n := range counts {
+		if n > 1 {
+			t.Errorf("%s has more than one passenger: %v", id, n)
+		}
+	}
+
+	got := 0
+	for _, p := range test.passengers {
+
+		if p.Status == Matched {
+			got++
+		}
+	}
+
+	if got > test.wantPassengersMatchedAmount || got < test.wantPassengersMatchedAmount {
+		t.Errorf("got %v, wanted %v", got, test.wantPassengersMatchedAmount)
+	}
 }
 
 // bukitJalilStadium is the shared pickup point for the concurrency tests.
