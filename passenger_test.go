@@ -341,6 +341,11 @@ func TestNewPassenger(t *testing.T) {
 
 	p := newPassenger("passenger-1", "Nurul", "Aisyah", Pending, pickup, destination)
 
+	// A new passenger has no driver yet.
+	if p.Status != Pending {
+		t.Errorf("status: want %v, got %v", Pending, p.Status)
+	}
+
 	if p.ID != "passenger-1" || p.First != "Nurul" || p.Last != "Aisyah" {
 		t.Errorf("identity: got %s %s %s", p.ID, p.First, p.Last)
 	}
@@ -351,11 +356,6 @@ func TestNewPassenger(t *testing.T) {
 
 	if p.Destination != destination {
 		t.Errorf("destination: want %v, got %v", destination, p.Destination)
-	}
-
-	// A new passenger has no driver yet.
-	if p.Status != Pending {
-		t.Errorf("status: want %v, got %v", Pending, p.Status)
 	}
 
 	if p.AssignedDriver != nil {

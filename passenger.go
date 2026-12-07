@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"math"
+	"sync"
 )
 
 // const
@@ -102,7 +103,12 @@ func linearSearch(pickupLocation coordinates, drivers []driver) *driver {
 	return nearestDriver
 }
 
+var mu sync.Mutex
+
 func matchPassenger(p *passenger, drivers []driver) *driver {
+	mu.Lock()
+	defer mu.Unlock()
+
 	if p.Status != Pending {
 		return nil
 	}
