@@ -491,8 +491,82 @@ func TestConcurrentMatching(t *testing.T) {
 		}
 	}
 
-	if got > test.wantPassengersMatchedAmount || got < test.wantPassengersMatchedAmount {
+	if got != test.wantPassengersMatchedAmount {
 		t.Errorf("got %v, wanted %v", got, test.wantPassengersMatchedAmount)
+	}
+}
+
+// TestConcurrentSamePassenger checks that many goroutines matching the same
+// passenger at once reserve only one driver: exactly one call succeeds, and
+// the passenger ends up Matched to the nearest driver.
+func TestConcurrentSamePassenger(t *testing.T) {
+	var wg sync.WaitGroup
+
+	test := struct {
+		name               string
+		passenger          passenger
+		drivers            []driver
+		attempts           int
+		wantAssignedDriver string
+	}{
+		name:      "1 pending passenger matched 100 times at once, 5 available drivers",
+		passenger: passenger{ID: "passenger-1", Status: Pending, Pickup: bukitJalilStadium},
+		// Every driver is available, so a second successful match would
+		// reserve a second driver and the test would catch it.
+		drivers: []driver{
+			{ID: "driver-1", Available: true, Location: coordinates{Latitude: 3.0596, Longitude: 101.6912}},
+			{ID: "driver-2", Available: true, Location: coordinates{Latitude: 3.0446, Longitude: 101.6912}},
+			{ID: "driver-3", Available: true, Location: coordinates{Latitude: 3.0546, Longitude: 101.7062}},
+			{ID: "driver-4", Available: true, Location: coordinates{Latitude: 3.0746, Longitude: 101.6912}},
+			{ID: "driver-5", Available: true, Location: coordinates{Latitude: 3.0546, Longitude: 101.6662}},
+		},
+		attempts:           100,
+		wantAssignedDriver: "driver-1",
+	}
+
+	// Each goroutine writes only to its own index, so the slice needs no lock.
+	results := make([]*driver, test.attempts)
+	for i := range results {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			results[i] = matchPassenger(&test.passenger, test.drivers)
+		}()
+	}
+	wg.Wait()
+
+	// Exactly one call may return a driver.
+	successes := 0
+	for _, d := range results {
+		if d != nil {
+			successes++
+		}
+	}
+	if successes != 1 {
+		t.Errorf("successful matches: got %d, want 1", successes)
+	}
+
+	// Exactly one driver may have been reserved.
+	reserved := 0
+	for _, d := range test.drivers {
+		if !d.Available {
+			reserved++
+		}
+	}
+	if reserved != 1 {
+		t.Errorf("reserved drivers: got %d, want 1", reserved)
+	}
+
+	if test.passenger.Status != Matched {
+		t.Errorf("status: got %v, want %v", test.passenger.Status, Matched)
+	}
+
+	if test.passenger.AssignedDriver == nil {
+		t.Fatalf("AssignedDriver: got nil, want %s", test.wantAssignedDriver)
+	}
+
+	if test.passenger.AssignedDriver.ID != test.wantAssignedDriver {
+		t.Errorf("AssignedDriver: got %s, want %s", test.passenger.AssignedDriver.ID, test.wantAssignedDriver)
 	}
 }
 
