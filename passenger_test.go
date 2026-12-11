@@ -57,9 +57,9 @@ func TestLinearSearch(t *testing.T) {
 			name:   "All drivers available",
 			pickup: coordinates{Latitude: 3.1579, Longitude: 101.7116},
 			drivers: []driver{
-				{ID: "driver-1", Available: true, Location: coordinates{Latitude: 3.0750, Longitude: 101.5860}},
-				{ID: "driver-2", Available: true, Location: coordinates{Latitude: 3.0731, Longitude: 101.6070}},
-				{ID: "driver-3", Available: true, Location: coordinates{Latitude: 3.047, Longitude: 101.6070}},
+				{ID: "driver-1", State: Available, Location: coordinates{Latitude: 3.0750, Longitude: 101.5860}},
+				{ID: "driver-2", State: Available, Location: coordinates{Latitude: 3.0731, Longitude: 101.6070}},
+				{ID: "driver-3", State: Available, Location: coordinates{Latitude: 3.047, Longitude: 101.6070}},
 			},
 			wantID: "driver-2",
 		},
@@ -67,9 +67,9 @@ func TestLinearSearch(t *testing.T) {
 			name:   "Nearest driver unavailable",
 			pickup: coordinates{Latitude: 3.1579, Longitude: 101.7116},
 			drivers: []driver{
-				{ID: "driver-1", Available: true, Location: coordinates{Latitude: 3.0750, Longitude: 101.5860}},
-				{ID: "driver-2", Available: false, Location: coordinates{Latitude: 3.0731, Longitude: 101.6070}},
-				{ID: "driver-3", Available: true, Location: coordinates{Latitude: 3.047, Longitude: 101.6070}},
+				{ID: "driver-1", State: Available, Location: coordinates{Latitude: 3.0750, Longitude: 101.5860}},
+				{ID: "driver-2", State: Reserved, Location: coordinates{Latitude: 3.0731, Longitude: 101.6070}},
+				{ID: "driver-3", State: Available, Location: coordinates{Latitude: 3.047, Longitude: 101.6070}},
 			},
 			wantID: "driver-1",
 		},
@@ -77,9 +77,9 @@ func TestLinearSearch(t *testing.T) {
 			name:   "All drivers unavailable",
 			pickup: coordinates{Latitude: 3.1579, Longitude: 101.7116},
 			drivers: []driver{
-				{ID: "driver-1", Available: false, Location: coordinates{Latitude: 3.0750, Longitude: 101.5860}},
-				{ID: "driver-2", Available: false, Location: coordinates{Latitude: 3.0731, Longitude: 101.6070}},
-				{ID: "driver-3", Available: false, Location: coordinates{Latitude: 3.047, Longitude: 101.6070}},
+				{ID: "driver-1", State: Reserved, Location: coordinates{Latitude: 3.0750, Longitude: 101.5860}},
+				{ID: "driver-2", State: Reserved, Location: coordinates{Latitude: 3.0731, Longitude: 101.6070}},
+				{ID: "driver-3", State: Reserved, Location: coordinates{Latitude: 3.047, Longitude: 101.6070}},
 			},
 			wantID: "",
 		},
@@ -93,9 +93,9 @@ func TestLinearSearch(t *testing.T) {
 			name:   "Only one available driver",
 			pickup: coordinates{Latitude: 3.1579, Longitude: 101.7116},
 			drivers: []driver{
-				{ID: "driver-1", Available: false, Location: coordinates{Latitude: 3.0750, Longitude: 101.5860}},
-				{ID: "driver-2", Available: false, Location: coordinates{Latitude: 3.0731, Longitude: 101.6070}},
-				{ID: "driver-3", Available: true, Location: coordinates{Latitude: 3.047, Longitude: 101.6070}},
+				{ID: "driver-1", State: Reserved, Location: coordinates{Latitude: 3.0750, Longitude: 101.5860}},
+				{ID: "driver-2", State: Reserved, Location: coordinates{Latitude: 3.0731, Longitude: 101.6070}},
+				{ID: "driver-3", State: Available, Location: coordinates{Latitude: 3.047, Longitude: 101.6070}},
 			},
 			wantID: "driver-3",
 		},
@@ -103,9 +103,9 @@ func TestLinearSearch(t *testing.T) {
 			name:   "Driver exactly at pickup",
 			pickup: coordinates{Latitude: 3.1579, Longitude: 101.7116},
 			drivers: []driver{
-				{ID: "driver-1", Available: true, Location: coordinates{Latitude: 3.1579, Longitude: 101.7116}},
-				{ID: "driver-2", Available: true, Location: coordinates{Latitude: 3.0731, Longitude: 101.6070}},
-				{ID: "driver-3", Available: true, Location: coordinates{Latitude: 3.047, Longitude: 101.6070}},
+				{ID: "driver-1", State: Available, Location: coordinates{Latitude: 3.1579, Longitude: 101.7116}},
+				{ID: "driver-2", State: Available, Location: coordinates{Latitude: 3.0731, Longitude: 101.6070}},
+				{ID: "driver-3", State: Available, Location: coordinates{Latitude: 3.047, Longitude: 101.6070}},
 			},
 			wantID: "driver-1",
 		},
@@ -113,9 +113,9 @@ func TestLinearSearch(t *testing.T) {
 			name:   "Two equally distant drivers",
 			pickup: coordinates{Latitude: 3.1579, Longitude: 101.7116},
 			drivers: []driver{
-				{ID: "driver-1", Available: true, Location: coordinates{Latitude: 3.0731, Longitude: 101.6070}},
-				{ID: "driver-2", Available: true, Location: coordinates{Latitude: 3.0731, Longitude: 101.6070}},
-				{ID: "driver-3", Available: true, Location: coordinates{Latitude: 3.047, Longitude: 101.6070}},
+				{ID: "driver-1", State: Available, Location: coordinates{Latitude: 3.0731, Longitude: 101.6070}},
+				{ID: "driver-2", State: Available, Location: coordinates{Latitude: 3.0731, Longitude: 101.6070}},
+				{ID: "driver-3", State: Available, Location: coordinates{Latitude: 3.047, Longitude: 101.6070}},
 			},
 			wantID: "driver-1",
 		},
@@ -148,19 +148,19 @@ func TestLinearSearch(t *testing.T) {
 func TestDriverReservation(t *testing.T) {
 	// Initialise three available drivers.
 	test := struct {
-		pickup           coordinates
-		drivers          []driver
-		wantAvailability bool
-		wantID           string
+		pickup    coordinates
+		drivers   []driver
+		wantState DriverState
+		wantID    string
 	}{
 		pickup: coordinates{Latitude: 3.1579, Longitude: 101.7116},
 		drivers: []driver{
-			{ID: "driver-1", Available: true, Location: coordinates{Latitude: 3.0750, Longitude: 101.5860}},
-			{ID: "driver-2", Available: true, Location: coordinates{Latitude: 3.0731, Longitude: 101.6070}},
-			{ID: "driver-3", Available: true, Location: coordinates{Latitude: 3.047, Longitude: 101.6070}},
+			{ID: "driver-1", State: Available, Location: coordinates{Latitude: 3.0750, Longitude: 101.5860}},
+			{ID: "driver-2", State: Available, Location: coordinates{Latitude: 3.0731, Longitude: 101.6070}},
+			{ID: "driver-3", State: Available, Location: coordinates{Latitude: 3.047, Longitude: 101.6070}},
 		},
-		wantAvailability: false,
-		wantID:           "driver-1",
+		wantState: Reserved,
+		wantID:    "driver-1",
 	}
 
 	// Find the nearest available driver.
@@ -169,13 +169,13 @@ func TestDriverReservation(t *testing.T) {
 		t.Fatalf("got nil, want a driver")
 	}
 
-	// Change the returned driver's availability to false.
-	got.Available = false
+	// Reserve the returned driver.
+	got.State = Reserved
 
-	// Assert that the original driver's availability is false.
+	// Assert that the original driver is reserved.
 	// driver-2 (index 1) is the nearest, so check the slice itself, not got.
-	if test.drivers[1].Available != test.wantAvailability {
-		t.Errorf("got %t, want %t", test.drivers[1].Available, test.wantAvailability)
+	if test.drivers[1].State != test.wantState {
+		t.Errorf("got %v, want %v", test.drivers[1].State, test.wantState)
 	}
 
 	// Perform another search.
@@ -195,31 +195,31 @@ func TestDriverReservation(t *testing.T) {
 // so the second passenger must get driver-2 once driver-1 is taken.
 func TestCollision(t *testing.T) {
 	test := struct {
-		name                         string
-		drivers                      []driver
-		passengers                   []passenger
-		wantDriverIDPassenger1       string
-		wantDriverIDPassenger2       string
-		wantPassenger1Status         Status
-		wantPassenger2Status         Status
-		wantDriver1AvailabilityPass1 bool
-		wantDriver2AvailabilityPass2 bool
+		name                   string
+		drivers                []driver
+		passengers             []passenger
+		wantDriverIDPassenger1 string
+		wantDriverIDPassenger2 string
+		wantPassenger1Status   Status
+		wantPassenger2Status   Status
+		wantDriver1StatePass1  DriverState
+		wantDriver2StatePass2  DriverState
 	}{
 		name: "Two passengers assigned to one driver. Double-booking.",
 		drivers: []driver{
-			{ID: "driver-1", Available: true, Location: coordinates{Latitude: 3.0750, Longitude: 101.5860}},
-			{ID: "driver-2", Available: true, Location: coordinates{Latitude: 3.0750, Longitude: 101.5860}},
+			{ID: "driver-1", State: Available, Location: coordinates{Latitude: 3.0750, Longitude: 101.5860}},
+			{ID: "driver-2", State: Available, Location: coordinates{Latitude: 3.0750, Longitude: 101.5860}},
 		},
 		passengers: []passenger{
 			{ID: "passenger-1", Pickup: coordinates{Latitude: 3.002771, Longitude: 101.541024}},
 			{ID: "passenger-2", Pickup: coordinates{Latitude: 3.002771, Longitude: 101.541024}},
 		},
-		wantDriverIDPassenger1:       "driver-1",
-		wantDriverIDPassenger2:       "driver-2",
-		wantPassenger1Status:         Matched,
-		wantPassenger2Status:         Matched,
-		wantDriver1AvailabilityPass1: false,
-		wantDriver2AvailabilityPass2: false,
+		wantDriverIDPassenger1: "driver-1",
+		wantDriverIDPassenger2: "driver-2",
+		wantPassenger1Status:   Matched,
+		wantPassenger2Status:   Matched,
+		wantDriver1StatePass1:  Reserved,
+		wantDriver2StatePass2:  Reserved,
 	}
 	pool := driverPool{
 		drivers: test.drivers,
@@ -243,8 +243,8 @@ func TestCollision(t *testing.T) {
 		t.Errorf("passenger-1 AssignedDriver does not point to %s in the driver slice", test.wantDriverIDPassenger1)
 	}
 
-	if test.drivers[0].Available != test.wantDriver1AvailabilityPass1 {
-		t.Errorf("want %t, got %t", test.wantDriver1AvailabilityPass1, test.drivers[0].Available)
+	if test.drivers[0].State != test.wantDriver1StatePass1 {
+		t.Errorf("want %v, got %v", test.wantDriver1StatePass1, test.drivers[0].State)
 	}
 
 	newGot := pool.matchPassenger(&test.passengers[1])
@@ -265,8 +265,8 @@ func TestCollision(t *testing.T) {
 		t.Errorf("passenger-2 AssignedDriver does not point to %s in the driver slice", test.wantDriverIDPassenger2)
 	}
 
-	if test.drivers[1].Available != test.wantDriver2AvailabilityPass2 {
-		t.Errorf("want %t, got %t", test.wantDriver2AvailabilityPass2, test.drivers[1].Available)
+	if test.drivers[1].State != test.wantDriver2StatePass2 {
+		t.Errorf("want %v, got %v", test.wantDriver2StatePass2, test.drivers[1].State)
 	}
 }
 
@@ -283,8 +283,8 @@ func TestMatchPassengerNoDriverAvailable(t *testing.T) {
 		{
 			name: "all drivers unavailable",
 			drivers: []driver{
-				{ID: "driver-1", Available: false, Location: coordinates{Latitude: 3.0750, Longitude: 101.5860}},
-				{ID: "driver-2", Available: false, Location: coordinates{Latitude: 3.0731, Longitude: 101.6070}},
+				{ID: "driver-1", State: Reserved, Location: coordinates{Latitude: 3.0750, Longitude: 101.5860}},
+				{ID: "driver-2", State: Reserved, Location: coordinates{Latitude: 3.0731, Longitude: 101.6070}},
 			},
 		},
 	}
@@ -324,7 +324,7 @@ func TestMatchPassengerRecordsDistance(t *testing.T) {
 	// KLCC pickup, driver at Sunway Pyramid: 14.96 km, the same pair as TestHaversine.
 	p := passenger{ID: "passenger-1", Pickup: coordinates{Latitude: 3.1579, Longitude: 101.7116}}
 	drivers := []driver{
-		{ID: "driver-1", Available: true, Location: coordinates{Latitude: 3.0731, Longitude: 101.6070}},
+		{ID: "driver-1", State: Available, Location: coordinates{Latitude: 3.0731, Longitude: 101.6070}},
 	}
 	want := 14.96
 	threshold := 0.01
@@ -404,20 +404,20 @@ func TestConvertDegreeToRadian(t *testing.T) {
 // keeps the passenger's original assignment.
 func TestMatchPassengerAlreadyMatched(t *testing.T) {
 	test := struct {
-		name                    string
-		passenger               passenger
-		drivers                 []driver
-		wantDriverID            string
-		wantDriver2Availability bool
+		name             string
+		passenger        passenger
+		drivers          []driver
+		wantDriverID     string
+		wantDriver2State DriverState
 	}{
 		name:      "One passenger two available",
 		passenger: newPassenger("passenger-1", "Timothy", "Tan", Pending, coordinates{Latitude: 3.002771, Longitude: 101.541024}, coordinates{Latitude: 3.1579, Longitude: 101.7116}),
 		drivers: []driver{
-			{ID: "driver-1", Available: true, Location: coordinates{Latitude: 3.0750, Longitude: 101.5860}},
-			{ID: "driver-2", Available: true, Location: coordinates{Latitude: 3.0731, Longitude: 101.6070}},
+			{ID: "driver-1", State: Available, Location: coordinates{Latitude: 3.0750, Longitude: 101.5860}},
+			{ID: "driver-2", State: Available, Location: coordinates{Latitude: 3.0731, Longitude: 101.6070}},
 		},
-		wantDriverID:            "driver-1",
-		wantDriver2Availability: true,
+		wantDriverID:     "driver-1",
+		wantDriver2State: Available,
 	}
 
 	pool := driverPool{
@@ -439,13 +439,95 @@ func TestMatchPassengerAlreadyMatched(t *testing.T) {
 		t.Errorf("got %s, want %v", gotSecondMatch.ID, nil)
 	}
 
-	if test.drivers[1].Available != test.wantDriver2Availability {
-		t.Errorf("got %t, want %t", test.drivers[1].Available, test.wantDriver2Availability)
+	if test.drivers[1].State != test.wantDriver2State {
+		t.Errorf("got %v, want %v", test.drivers[1].State, test.wantDriver2State)
 	}
 
 	// The passenger must still point at the first driver in the slice.
 	if test.passenger.AssignedDriver != &test.drivers[0] {
 		t.Errorf("AssignedDriver no longer points to %s in the driver slice", test.wantDriverID)
+	}
+}
+
+// TestReleaseDriver checks that releaseDriver follows the state rules: a
+// reserved or on-trip driver becomes Available, and a driver in any other
+// state is left unchanged and reported with an error.
+func TestReleaseDriver(t *testing.T) {
+	tests := []struct {
+		name      string
+		state     DriverState
+		wantErr   bool
+		wantState DriverState
+	}{
+		{name: "Reserved driver is released", state: Reserved, wantErr: false, wantState: Available},
+		{name: "OnTrip driver is released", state: OnTrip, wantErr: false, wantState: Available},
+		{name: "Offline driver is refused", state: Offline, wantErr: true, wantState: Offline},
+		{name: "Available driver is refused", state: Available, wantErr: true, wantState: Available},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			pool := driverPool{
+				drivers: []driver{
+					{ID: "driver-1", State: tt.state, Location: bukitJalilStadium},
+				},
+			}
+			d := &pool.drivers[0]
+
+			err := pool.releaseDriver(d)
+
+			if tt.wantErr && err == nil {
+				t.Errorf("want an error, got nil")
+			}
+			if !tt.wantErr && err != nil {
+				t.Errorf("unexpected error: %v", err)
+			}
+
+			// A refused release must leave the driver as it was.
+			if d.State != tt.wantState {
+				t.Errorf("state: got %v, want %v", d.State, tt.wantState)
+			}
+		})
+	}
+
+	t.Run("nil driver does nothing", func(t *testing.T) {
+		pool := driverPool{}
+		if err := pool.releaseDriver(nil); err != nil {
+			t.Errorf("unexpected error: %v", err)
+		}
+	})
+}
+
+// TestMatchAfterRelease checks that a released driver can be matched again.
+func TestMatchAfterRelease(t *testing.T) {
+	pool := driverPool{
+		drivers: []driver{
+			{ID: "driver-1", State: Available, Location: coordinates{Latitude: 3.0596, Longitude: 101.6912}},
+		},
+	}
+	first := passenger{ID: "passenger-1", Pickup: bukitJalilStadium}
+	second := passenger{ID: "passenger-2", Pickup: bukitJalilStadium}
+
+	d := pool.matchPassenger(&first)
+	if d == nil {
+		t.Fatalf("first match: got nil, want driver-1")
+	}
+
+	// The only driver is reserved, so the second passenger gets nobody.
+	if got := pool.matchPassenger(&second); got != nil {
+		t.Fatalf("second match before release: got %s, want nil", got.ID)
+	}
+
+	if err := pool.releaseDriver(d); err != nil {
+		t.Fatalf("release: unexpected error: %v", err)
+	}
+
+	got := pool.matchPassenger(&second)
+	if got == nil {
+		t.Fatalf("second match after release: got nil, want driver-1")
+	}
+	if got.ID != "driver-1" {
+		t.Errorf("second match after release: got %s, want driver-1", got.ID)
 	}
 }
 
@@ -462,11 +544,11 @@ func TestConcurrentMatching(t *testing.T) {
 		// Five available drivers, each at a clearly different distance from
 		// the stadium (roughly 0.6, 1.1, 1.7, 2.2 and 2.8 km).
 		drivers: []driver{
-			{ID: "driver-1", Available: true, Location: coordinates{Latitude: 3.0596, Longitude: 101.6912}},
-			{ID: "driver-2", Available: true, Location: coordinates{Latitude: 3.0446, Longitude: 101.6912}},
-			{ID: "driver-3", Available: true, Location: coordinates{Latitude: 3.0546, Longitude: 101.7062}},
-			{ID: "driver-4", Available: true, Location: coordinates{Latitude: 3.0746, Longitude: 101.6912}},
-			{ID: "driver-5", Available: true, Location: coordinates{Latitude: 3.0546, Longitude: 101.6662}},
+			{ID: "driver-1", State: Available, Location: coordinates{Latitude: 3.0596, Longitude: 101.6912}},
+			{ID: "driver-2", State: Available, Location: coordinates{Latitude: 3.0446, Longitude: 101.6912}},
+			{ID: "driver-3", State: Available, Location: coordinates{Latitude: 3.0546, Longitude: 101.7062}},
+			{ID: "driver-4", State: Available, Location: coordinates{Latitude: 3.0746, Longitude: 101.6912}},
+			{ID: "driver-5", State: Available, Location: coordinates{Latitude: 3.0546, Longitude: 101.6662}},
 		},
 		passengers:                  pendingPassengers(100, bukitJalilStadium),
 		wantPassengersMatchedAmount: 5,
@@ -529,11 +611,11 @@ func TestConcurrentSamePassenger(t *testing.T) {
 		// Every driver is available, so a second successful match would
 		// reserve a second driver and the test would catch it.
 		drivers: []driver{
-			{ID: "driver-1", Available: true, Location: coordinates{Latitude: 3.0596, Longitude: 101.6912}},
-			{ID: "driver-2", Available: true, Location: coordinates{Latitude: 3.0446, Longitude: 101.6912}},
-			{ID: "driver-3", Available: true, Location: coordinates{Latitude: 3.0546, Longitude: 101.7062}},
-			{ID: "driver-4", Available: true, Location: coordinates{Latitude: 3.0746, Longitude: 101.6912}},
-			{ID: "driver-5", Available: true, Location: coordinates{Latitude: 3.0546, Longitude: 101.6662}},
+			{ID: "driver-1", State: Available, Location: coordinates{Latitude: 3.0596, Longitude: 101.6912}},
+			{ID: "driver-2", State: Available, Location: coordinates{Latitude: 3.0446, Longitude: 101.6912}},
+			{ID: "driver-3", State: Available, Location: coordinates{Latitude: 3.0546, Longitude: 101.7062}},
+			{ID: "driver-4", State: Available, Location: coordinates{Latitude: 3.0746, Longitude: 101.6912}},
+			{ID: "driver-5", State: Available, Location: coordinates{Latitude: 3.0546, Longitude: 101.6662}},
 		},
 		attempts:           100,
 		wantAssignedDriver: "driver-1",
@@ -569,7 +651,7 @@ func TestConcurrentSamePassenger(t *testing.T) {
 	// Exactly one driver may have been reserved.
 	reserved := 0
 	for _, d := range test.drivers {
-		if !d.Available {
+		if d.State == Reserved {
 			reserved++
 		}
 	}
@@ -603,7 +685,7 @@ func TestConcurrentEnoughSupply(t *testing.T) {
 		wantMatched int
 	}{
 		name:        "100 passengers at Bukit Jalil Stadium compete for 100 drivers",
-		drivers:     generateDrivers(100, bukitJalilStadium, true),
+		drivers:     generateDrivers(100, bukitJalilStadium, Available),
 		passengers:  pendingPassengers(100, bukitJalilStadium),
 		wantMatched: 100,
 	}
@@ -647,8 +729,8 @@ func TestConcurrentEnoughSupply(t *testing.T) {
 
 	// Every driver must have been reserved.
 	for _, d := range test.drivers {
-		if d.Available {
-			t.Errorf("%s is still available", d.ID)
+		if d.State != Reserved {
+			t.Errorf("%s is %v, want %v", d.ID, d.State, Reserved)
 		}
 	}
 }
@@ -670,15 +752,16 @@ func pendingPassengers(n int, pickup coordinates) []passenger {
 	return passengers
 }
 
-// generateDrivers returns n available drivers, named driver-1 to driver-n.
+// generateDrivers returns n drivers in the given state, named driver-1 to
+// driver-n.
 // Each one is about 110 m further north of start than the one before, so no
 // two drivers are the same distance away.
-func generateDrivers(n int, start coordinates, availability bool) []driver {
+func generateDrivers(n int, start coordinates, state DriverState) []driver {
 	drivers := make([]driver, n)
 	for i := range drivers {
 		drivers[i] = driver{
-			ID:        fmt.Sprintf("driver-%d", i+1),
-			Available: availability,
+			ID:    fmt.Sprintf("driver-%d", i+1),
+			State: state,
 			Location: coordinates{
 				Latitude:  start.Latitude + 0.001*float64(i+1),
 				Longitude: start.Longitude,
@@ -689,7 +772,7 @@ func generateDrivers(n int, start coordinates, availability bool) []driver {
 }
 
 func BenchmarkMatchPassenger(b *testing.B) {
-	allDrivers := generateDrivers(100, bukitJalilStadium, true)
+	allDrivers := generateDrivers(100, bukitJalilStadium, Available)
 	backup := make([]driver, len(allDrivers))
 	copy(backup, allDrivers)
 	pool := driverPool{
@@ -711,7 +794,7 @@ func BenchmarkMatchPassenger(b *testing.B) {
 
 func BenchmarkMatchPassengerParallel(b *testing.B) {
 	b.RunParallel(func(pb *testing.PB) {
-		allDrivers := generateDrivers(100, bukitJalilStadium, true)
+		allDrivers := generateDrivers(100, bukitJalilStadium, Available)
 		backup := make([]driver, len(allDrivers))
 		copy(backup, allDrivers)
 		// Each goroutine has its own pool, so no two goroutines share a mutex.
@@ -730,7 +813,7 @@ func BenchmarkMatchPassengerParallel(b *testing.B) {
 }
 
 func BenchmarkMatchPassengerSharedPool(b *testing.B) {
-	allDrivers := generateDrivers(100, bukitJalilStadium, true)
+	allDrivers := generateDrivers(100, bukitJalilStadium, Available)
 	pool := driverPool{
 		drivers: allDrivers,
 	}

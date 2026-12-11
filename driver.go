@@ -1,14 +1,16 @@
 package main
 
-import "fmt"
+import (
+	"fmt"
+)
 
 type driver struct {
 	ID string `json:"id"`
 	vehicle
-	First     string      `json:"firstName"`
-	Last      string      `json:"lastName"`
-	Available bool        `json:"isAvailable"`
-	Location  coordinates `json:"location"`
+	First    string      `json:"firstName"`
+	Last     string      `json:"lastName"`
+	State    DriverState `json:"state"`
+	Location coordinates `json:"location"`
 }
 
 type vehicle struct {
@@ -16,6 +18,58 @@ type vehicle struct {
 	Brand    string  `json:"brand"`
 	Model    string  `json:"model"`
 	CarType  CarType `json:"carType"`
+}
+
+type DriverState int
+
+const (
+	Offline DriverState = iota
+	Available
+	Reserved
+	OnTrip
+)
+
+func (s DriverState) String() string {
+	switch s {
+	case Offline:
+		return "Offline"
+	case Available:
+		return "Available"
+	case Reserved:
+		return "Reserved"
+	case OnTrip:
+		return "OnTrip"
+	default:
+		return fmt.Sprintf("DriverState(%d)", int(s))
+	}
+}
+
+func (s DriverState) MarshalText() ([]byte, error) {
+	return []byte(s.String()), nil
+}
+
+// canChangeTo reports whether a driver in state s is allowed to move to the
+// state to. It only answers the question; it does not change anything.
+//
+// The allowed changes are the arrows in diagrams/driver-state-machine.png:
+//
+//	Offline   -> Available
+//	Available -> Reserved, Offline
+//	Reserved  -> Available, OnTrip
+//	OnTrip    -> Available
+func (s DriverState) canChangeTo(to DriverState) bool {
+	switch s {
+	case Offline:
+		return to == Available
+	case Available:
+		return to == Reserved || to == Offline
+	case Reserved:
+		return to == Available || to == OnTrip
+	case OnTrip:
+		return to == Available
+	default:
+		return false
+	}
 }
 
 type CarType int
@@ -48,13 +102,13 @@ func (c CarType) MarshalText() ([]byte, error) {
 }
 
 // constructor
-func newDriver(id string, vehicle vehicle, firstName, lastName string, location coordinates) driver {
+func newDriver(id string, vehicle vehicle, firstName, lastName string, state DriverState, location coordinates) driver {
 	return driver{
-		ID:        id,
-		vehicle:   vehicle,
-		First:     firstName,
-		Last:      lastName,
-		Available: true,
-		Location:  location,
+		ID:       id,
+		vehicle:  vehicle,
+		First:    firstName,
+		Last:     lastName,
+		State:    state,
+		Location: location,
 	}
 }
