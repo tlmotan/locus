@@ -128,13 +128,23 @@ func (pool *driverPool) matchPassenger(p *passenger) *driver {
 	return d
 }
 
-func (pool *driverPool) releaseDriver(d *driver) {
+// releaseDriver makes a reserved or on-trip driver available again. It returns
+// an error and leaves the driver unchanged when the driver is in any other
+// state. Releasing a nil driver does nothing.
+func (pool *driverPool) releaseDriver(d *driver) error {
 	pool.mu.Lock()
 	defer pool.mu.Unlock()
 
 	if d == nil {
-		return
+		return nil
+	}
+
+	// Offline to Available is an allowed change, but it means a driver coming
+	// online, which is not a release.
+	if d.State == Offline || !d.State.canChangeTo(Available) {
+		return fmt.Errorf("cannot release %s: driver is %v, want %v or %v", d.ID, d.State, Reserved, OnTrip)
 	}
 
 	d.State = Available
+	return nil
 }

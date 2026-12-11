@@ -449,6 +449,88 @@ func TestMatchPassengerAlreadyMatched(t *testing.T) {
 	}
 }
 
+// TestReleaseDriver checks that releaseDriver follows the state rules: a
+// reserved or on-trip driver becomes Available, and a driver in any other
+// state is left unchanged and reported with an error.
+func TestReleaseDriver(t *testing.T) {
+	tests := []struct {
+		name      string
+		state     DriverState
+		wantErr   bool
+		wantState DriverState
+	}{
+		{name: "Reserved driver is released", state: Reserved, wantErr: false, wantState: Available},
+		{name: "OnTrip driver is released", state: OnTrip, wantErr: false, wantState: Available},
+		{name: "Offline driver is refused", state: Offline, wantErr: true, wantState: Offline},
+		{name: "Available driver is refused", state: Available, wantErr: true, wantState: Available},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			pool := driverPool{
+				drivers: []driver{
+					{ID: "driver-1", State: tt.state, Location: bukitJalilStadium},
+				},
+			}
+			d := &pool.drivers[0]
+
+			err := pool.releaseDriver(d)
+
+			if tt.wantErr && err == nil {
+				t.Errorf("want an error, got nil")
+			}
+			if !tt.wantErr && err != nil {
+				t.Errorf("unexpected error: %v", err)
+			}
+
+			// A refused release must leave the driver as it was.
+			if d.State != tt.wantState {
+				t.Errorf("state: got %v, want %v", d.State, tt.wantState)
+			}
+		})
+	}
+
+	t.Run("nil driver does nothing", func(t *testing.T) {
+		pool := driverPool{}
+		if err := pool.releaseDriver(nil); err != nil {
+			t.Errorf("unexpected error: %v", err)
+		}
+	})
+}
+
+// TestMatchAfterRelease checks that a released driver can be matched again.
+func TestMatchAfterRelease(t *testing.T) {
+	pool := driverPool{
+		drivers: []driver{
+			{ID: "driver-1", State: Available, Location: coordinates{Latitude: 3.0596, Longitude: 101.6912}},
+		},
+	}
+	first := passenger{ID: "passenger-1", Pickup: bukitJalilStadium}
+	second := passenger{ID: "passenger-2", Pickup: bukitJalilStadium}
+
+	d := pool.matchPassenger(&first)
+	if d == nil {
+		t.Fatalf("first match: got nil, want driver-1")
+	}
+
+	// The only driver is reserved, so the second passenger gets nobody.
+	if got := pool.matchPassenger(&second); got != nil {
+		t.Fatalf("second match before release: got %s, want nil", got.ID)
+	}
+
+	if err := pool.releaseDriver(d); err != nil {
+		t.Fatalf("release: unexpected error: %v", err)
+	}
+
+	got := pool.matchPassenger(&second)
+	if got == nil {
+		t.Fatalf("second match after release: got nil, want driver-1")
+	}
+	if got.ID != "driver-1" {
+		t.Errorf("second match after release: got %s, want driver-1", got.ID)
+	}
+}
+
 func TestConcurrentMatching(t *testing.T) {
 	var wg sync.WaitGroup
 
