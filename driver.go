@@ -2,7 +2,6 @@ package main
 
 import "fmt"
 
-
 type driver struct {
 	ID string `json:"id"`
 	vehicle

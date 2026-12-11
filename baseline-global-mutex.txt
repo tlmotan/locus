@@ -1,0 +1,16 @@
+goos: darwin
+goarch: arm64
+pkg: ride-matching
+cpu: Apple M5
+BenchmarkMatchPassenger-10    	   10000	      3816 ns/op	       0 B/op	       0 allocs/op
+BenchmarkMatchPassenger-10    	   10000	      3777 ns/op	       0 B/op	       0 allocs/op
+BenchmarkMatchPassenger-10    	   10000	      3702 ns/op	       0 B/op	       0 allocs/op
+BenchmarkMatchPassenger-10    	   10000	      3726 ns/op	       0 B/op	       0 allocs/op
+BenchmarkMatchPassenger-10    	   10000	      3746 ns/op	       0 B/op	       0 allocs/op
+BenchmarkMatchPassenger-10    	   10000	      3788 ns/op	       0 B/op	       0 allocs/op
+BenchmarkMatchPassenger-10    	   10000	      3944 ns/op	       0 B/op	       0 allocs/op
+BenchmarkMatchPassenger-10    	   10000	      3750 ns/op	       0 B/op	       0 allocs/op
+BenchmarkMatchPassenger-10    	   10000	      3726 ns/op	       0 B/op	       0 allocs/op
+BenchmarkMatchPassenger-10    	   10000	      3755 ns/op	       0 B/op	       0 allocs/op
+PASS
+ok  	ride-matching	5.001s

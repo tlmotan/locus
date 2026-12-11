@@ -583,7 +583,7 @@ func TestConcurrentEnoughSupply(t *testing.T) {
 		wantMatched int
 	}{
 		name:        "100 passengers at Bukit Jalil Stadium compete for 100 drivers",
-		drivers:     availableDrivers(100, bukitJalilStadium),
+		drivers:     generateDrivers(100, bukitJalilStadium, true),
 		passengers:  pendingPassengers(100, bukitJalilStadium),
 		wantMatched: 100,
 	}
@@ -646,15 +646,15 @@ func pendingPassengers(n int, pickup coordinates) []passenger {
 	return passengers
 }
 
-// availableDrivers returns n available drivers, named driver-1 to driver-n.
+// generateDrivers returns n available drivers, named driver-1 to driver-n.
 // Each one is about 110 m further north of start than the one before, so no
 // two drivers are the same distance away.
-func availableDrivers(n int, start coordinates) []driver {
+func generateDrivers(n int, start coordinates, availability bool) []driver {
 	drivers := make([]driver, n)
 	for i := range drivers {
 		drivers[i] = driver{
 			ID:        fmt.Sprintf("driver-%d", i+1),
-			Available: true,
+			Available: availability,
 			Location: coordinates{
 				Latitude:  start.Latitude + 0.001*float64(i+1),
 				Longitude: start.Longitude,
@@ -662,4 +662,22 @@ func availableDrivers(n int, start coordinates) []driver {
 		}
 	}
 	return drivers
+}
+
+func BenchmarkMatchPassenger(b *testing.B) {
+	allDrivers := generateDrivers(100, bukitJalilStadium, true)
+	backup := make([]driver, len(allDrivers))
+	copy(backup, allDrivers)
+
+	for b.Loop() {
+		b.StopTimer()
+		p := passenger{
+			ID:     "some-passenger",
+			Status: Pending,
+			Pickup: bukitJalilStadium,
+		}
+		copy(allDrivers, backup)
+		b.StartTimer()
+		matchPassenger(&p, allDrivers)
+	}
 }
