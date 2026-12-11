@@ -81,7 +81,10 @@ func main() {
 	}
 	fmt.Printf("Distance from KLCC to Sunway Pyramid: %.2f km\n", haversine(pointA, pointB))
 
-	nearest := matchPassenger(&p, drivers)
+	pool := driverPool{
+		drivers: drivers,
+	}
+	nearest := pool.matchPassenger(&p)
 
 	if nearest == nil {
 		fmt.Println("No drivers available")
@@ -103,7 +106,7 @@ func main() {
 			Longitude: 101.6776,
 		})
 
-	nearest = matchPassenger(&p2, drivers)
+	nearest = pool.matchPassenger(&p2)
 	if nearest == nil {
 		fmt.Println("No drivers available")
 	} else {

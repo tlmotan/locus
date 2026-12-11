@@ -20,6 +20,11 @@ type passenger struct {
 	AssignedDriver           *driver
 }
 
+type driverPool struct {
+	drivers []driver
+	mu      sync.Mutex
+}
+
 type Status int
 
 const (
@@ -103,17 +108,15 @@ func linearSearch(pickupLocation coordinates, drivers []driver) *driver {
 	return nearestDriver
 }
 
-var mu sync.Mutex
-
-func matchPassenger(p *passenger, drivers []driver) *driver {
-	mu.Lock()
-	defer mu.Unlock()
+func (pool *driverPool) matchPassenger(p *passenger) *driver {
+	pool.mu.Lock()
+	defer pool.mu.Unlock()
 
 	if p.Status != Pending {
 		return nil
 	}
 
-	d := linearSearch(p.Pickup, drivers)
+	d := linearSearch(p.Pickup, pool.drivers)
 
 	if d != nil {
 		d.Available = false

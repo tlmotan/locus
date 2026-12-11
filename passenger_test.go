@@ -221,8 +221,10 @@ func TestCollision(t *testing.T) {
 		wantDriver1AvailabilityPass1: false,
 		wantDriver2AvailabilityPass2: false,
 	}
-
-	got := matchPassenger(&test.passengers[0], test.drivers)
+	pool := driverPool{
+		drivers: test.drivers,
+	}
+	got := pool.matchPassenger(&test.passengers[0])
 
 	if got == nil {
 		t.Fatalf("got nil, want %s", test.wantDriverIDPassenger1)
@@ -245,7 +247,7 @@ func TestCollision(t *testing.T) {
 		t.Errorf("want %t, got %t", test.wantDriver1AvailabilityPass1, test.drivers[0].Available)
 	}
 
-	newGot := matchPassenger(&test.passengers[1], test.drivers)
+	newGot := pool.matchPassenger(&test.passengers[1])
 
 	if newGot == nil {
 		t.Fatalf("got nil, want %s", test.wantDriverIDPassenger2)
@@ -288,10 +290,13 @@ func TestMatchPassengerNoDriverAvailable(t *testing.T) {
 	}
 
 	for _, tt := range tests {
+		pool := driverPool{
+			drivers: tt.drivers,
+		}
 		t.Run(tt.name, func(t *testing.T) {
 			p := passenger{ID: "passenger-1", Pickup: coordinates{Latitude: 3.1579, Longitude: 101.7116}}
 
-			got := matchPassenger(&p, tt.drivers)
+			got := pool.matchPassenger(&p)
 
 			if got != nil {
 				t.Errorf("got %s, want nil", got.ID)
@@ -324,7 +329,10 @@ func TestMatchPassengerRecordsDistance(t *testing.T) {
 	want := 14.96
 	threshold := 0.01
 
-	if got := matchPassenger(&p, drivers); got == nil {
+	pool := driverPool{
+		drivers: drivers,
+	}
+	if got := pool.matchPassenger(&p); got == nil {
 		t.Fatalf("got nil, want driver-1")
 	}
 
@@ -412,7 +420,10 @@ func TestMatchPassengerAlreadyMatched(t *testing.T) {
 		wantDriver2Availability: true,
 	}
 
-	got := matchPassenger(&test.passenger, test.drivers)
+	pool := driverPool{
+		drivers: test.drivers,
+	}
+	got := pool.matchPassenger(&test.passenger)
 
 	if got == nil {
 		t.Fatalf("got nil, want %s", test.wantDriverID)
@@ -422,7 +433,7 @@ func TestMatchPassengerAlreadyMatched(t *testing.T) {
 		t.Errorf("want %s got %s", test.wantDriverID, got.ID)
 	}
 
-	gotSecondMatch := matchPassenger(&test.passenger, test.drivers)
+	gotSecondMatch := pool.matchPassenger(&test.passenger)
 
 	if gotSecondMatch != nil {
 		t.Errorf("got %s, want %v", gotSecondMatch.ID, nil)
@@ -460,11 +471,15 @@ func TestConcurrentMatching(t *testing.T) {
 		passengers:                  pendingPassengers(100, bukitJalilStadium),
 		wantPassengersMatchedAmount: 5,
 	}
+	// One pool shared by every goroutine, so they all wait on the same mutex.
+	pool := driverPool{
+		drivers: test.drivers,
+	}
 	for i := range test.passengers {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			matchPassenger(&test.passengers[i], test.drivers)
+			pool.matchPassenger(&test.passengers[i])
 		}()
 	}
 	wg.Wait()
@@ -524,13 +539,18 @@ func TestConcurrentSamePassenger(t *testing.T) {
 		wantAssignedDriver: "driver-1",
 	}
 
+	// One pool shared by every goroutine, so they all wait on the same mutex.
+	pool := driverPool{
+		drivers: test.drivers,
+	}
+
 	// Each goroutine writes only to its own index, so the slice needs no lock.
 	results := make([]*driver, test.attempts)
 	for i := range results {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			results[i] = matchPassenger(&test.passenger, test.drivers)
+			results[i] = pool.matchPassenger(&test.passenger)
 		}()
 	}
 	wg.Wait()
@@ -588,11 +608,15 @@ func TestConcurrentEnoughSupply(t *testing.T) {
 		wantMatched: 100,
 	}
 
+	// One pool shared by every goroutine, so they all wait on the same mutex.
+	pool := driverPool{
+		drivers: test.drivers,
+	}
 	for i := range test.passengers {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			matchPassenger(&test.passengers[i], test.drivers)
+			pool.matchPassenger(&test.passengers[i])
 		}()
 	}
 	wg.Wait()
@@ -668,6 +692,9 @@ func BenchmarkMatchPassenger(b *testing.B) {
 	allDrivers := generateDrivers(100, bukitJalilStadium, true)
 	backup := make([]driver, len(allDrivers))
 	copy(backup, allDrivers)
+	pool := driverPool{
+		drivers: allDrivers,
+	}
 
 	for b.Loop() {
 		b.StopTimer()
@@ -678,7 +705,7 @@ func BenchmarkMatchPassenger(b *testing.B) {
 		}
 		copy(allDrivers, backup)
 		b.StartTimer()
-		matchPassenger(&p, allDrivers)
+		pool.matchPassenger(&p)
 	}
 }
 
@@ -687,13 +714,17 @@ func BenchmarkMatchPassengerParallel(b *testing.B) {
 		allDrivers := generateDrivers(100, bukitJalilStadium, true)
 		backup := make([]driver, len(allDrivers))
 		copy(backup, allDrivers)
+		// Each goroutine has its own pool, so no two goroutines share a mutex.
+		pool := driverPool{
+			drivers: allDrivers,
+		}
 		for pb.Next() {
 			p := passenger{
 				Status: Pending,
 				Pickup: bukitJalilStadium,
 			}
 			copy(allDrivers, backup)
-			matchPassenger(&p, allDrivers)
+			pool.matchPassenger(&p)
 		}
 	})
 }
