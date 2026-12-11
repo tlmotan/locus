@@ -18,7 +18,7 @@ func main() {
 			Brand:    "Perodua",
 			Model:    "MyVi",
 			CarType:  CarTypeHatchback,
-		}, "Ahmad", "Bukhari", coordinates{
+		}, "Ahmad", "Bukhari", Available, coordinates{
 			Latitude:  3.0750,
 			Longitude: 101.5860,
 		}),
@@ -27,7 +27,7 @@ func main() {
 			Brand:    "Proton",
 			Model:    "X50",
 			CarType:  CarTypeSUV,
-		}, "Balakrishnan", "A/L Thivyan", coordinates{
+		}, "Balakrishnan", "A/L Thivyan", Available, coordinates{
 			Latitude:  3.0731,
 			Longitude: 101.6070,
 		}),
@@ -36,7 +36,7 @@ func main() {
 			Brand:    "Proton",
 			Model:    "Persona",
 			CarType:  CarTypeSedan,
-		}, "Edward", "Lee", coordinates{
+		}, "Edward", "Lee", Available, coordinates{
 			Latitude:  3.0470,
 			Longitude: 101.5860,
 		}),

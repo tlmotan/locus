@@ -93,7 +93,7 @@ func linearSearch(pickupLocation coordinates, drivers []driver) *driver {
 	var minNearest = math.Inf(1)
 
 	for i := range drivers {
-		if !drivers[i].Available {
+		if drivers[i].State != Available {
 			continue
 		}
 
@@ -119,7 +119,7 @@ func (pool *driverPool) matchPassenger(p *passenger) *driver {
 	d := linearSearch(p.Pickup, pool.drivers)
 
 	if d != nil {
-		d.Available = false
+		d.State = Reserved
 		p.Status = Matched
 		p.DistanceToAssignedDriver = haversine(p.Pickup, d.Location)
 		p.AssignedDriver = d
@@ -136,5 +136,5 @@ func (pool *driverPool) releaseDriver(d *driver) {
 		return
 	}
 
-	d.Available = true
+	d.State = Available
 }

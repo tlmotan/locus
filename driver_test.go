@@ -3,12 +3,12 @@ package main
 import "testing"
 
 // TestNewDriver checks that newDriver copies its arguments into the right
-// fields and starts the driver as available.
+// fields, including the state it is given.
 func TestNewDriver(t *testing.T) {
 	v := vehicle{CarPlate: "SYJ1234", Brand: "Perodua", Model: "MyVi", CarType: CarTypeHatchback}
 	location := coordinates{Latitude: 3.0750, Longitude: 101.5860}
 
-	d := newDriver("driver-1", v, "Ahmad", "Bukhari", location)
+	d := newDriver("driver-1", v, "Ahmad", "Bukhari", Available, location)
 
 	if d.ID != "driver-1" || d.First != "Ahmad" || d.Last != "Bukhari" {
 		t.Errorf("identity: got %s %s %s", d.ID, d.First, d.Last)
@@ -22,8 +22,7 @@ func TestNewDriver(t *testing.T) {
 		t.Errorf("location: want %v, got %v", location, d.Location)
 	}
 
-	// A new driver must start available, or it can never be matched.
-	if !d.Available {
-		t.Errorf("Available: want true, got false")
+	if d.State != Available {
+		t.Errorf("State: want %v, got %v", Available, d.State)
 	}
 }
