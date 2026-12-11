@@ -681,3 +681,19 @@ func BenchmarkMatchPassenger(b *testing.B) {
 		matchPassenger(&p, allDrivers)
 	}
 }
+
+func BenchmarkMatchPassengerParallel(b *testing.B) {
+	b.RunParallel(func(pb *testing.PB) {
+		allDrivers := generateDrivers(100, bukitJalilStadium, true)
+		backup := make([]driver, len(allDrivers))
+		copy(backup, allDrivers)
+		for pb.Next() {
+			p := passenger{
+				Status: Pending,
+				Pickup: bukitJalilStadium,
+			}
+			copy(allDrivers, backup)
+			matchPassenger(&p, allDrivers)
+		}
+	})
+}
