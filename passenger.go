@@ -127,3 +127,14 @@ func (pool *driverPool) matchPassenger(p *passenger) *driver {
 
 	return d
 }
+
+func (pool *driverPool) releaseDriver(d *driver) {
+	pool.mu.Lock()
+	defer pool.mu.Unlock()
+
+	if d == nil {
+		return
+	}
+
+	d.Available = true
+}

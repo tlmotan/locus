@@ -728,3 +728,22 @@ func BenchmarkMatchPassengerParallel(b *testing.B) {
 		}
 	})
 }
+
+func BenchmarkMatchPassengerSharedPool(b *testing.B) {
+	allDrivers := generateDrivers(100, bukitJalilStadium, true)
+	pool := driverPool{
+		drivers: allDrivers,
+	}
+	b.RunParallel(func(pb *testing.PB) {
+
+		for pb.Next() {
+			p := passenger{
+				Status: Pending,
+				Pickup: bukitJalilStadium,
+			}
+			d := pool.matchPassenger(&p)
+			pool.releaseDriver(d)
+		}
+	})
+
+}

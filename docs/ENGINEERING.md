@@ -130,7 +130,7 @@ One lock for all matching is simple and correct, but only one passenger can be m
 Run with `go test -bench=. -run='^$' -benchmem -cpu=1,2,4,8`.
 
 ## Evidence
-Global-mutex baseline on an Apple M5, 100 drivers, 10 runs each (raw output in `baseline-global-mutex.txt`):
+Global-mutex baseline on an Apple M5, 100 drivers, 10 runs each (raw output in `benchmarks/baseline-global-mutex.txt`):
 
 | Benchmark | `-cpu=1` | `-cpu=2` | `-cpu=4` | `-cpu=8` |
 |-----------|----------|----------|----------|----------|
