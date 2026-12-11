@@ -13,7 +13,7 @@ A ride-matching engine in Go that pairs passengers with the nearest available dr
 
 The system being built (most of it is planned; see [Status](#status)):
 
-![Locus target architecture](docs/locus-architecture.drawio.png)
+![Locus target architecture](diagrams/locus-architecture.drawio.png)
 
 Ride requests and driver locations arrive through a REST API and a WebSocket hub, and flow as events into a pool of matcher goroutines. For each request, a matcher gets nearby drivers from a grid spatial index, ranks them by road-network ETA, and reserves one atomically. Driver state is kept in Redis so that reservations stay correct across instances.
 
