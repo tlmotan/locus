@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"time"
 )
 
 type driver struct {
@@ -15,7 +16,8 @@ type driver struct {
 	// reservedFor is the passenger this driver is held for while Reserved.
 	// The name starts with a lowercase letter, so encoding/json leaves it out
 	// of the driver's JSON.
-	reservedFor *passenger
+	reservedFor   *passenger
+	reservedUntil time.Time
 }
 
 type vehicle struct {

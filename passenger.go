@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"sync"
+	"time"
 )
 
 // const
@@ -21,8 +22,9 @@ type passenger struct {
 }
 
 type driverPool struct {
-	drivers []driver
-	mu      sync.Mutex
+	drivers            []driver
+	mu                 sync.Mutex
+	reservationTimeout time.Duration
 }
 
 type Status int
@@ -121,6 +123,11 @@ func (pool *driverPool) matchPassenger(p *passenger) *driver {
 	if d != nil {
 		d.State = Reserved
 		d.reservedFor = p
+
+		if pool.reservationTimeout > 0 {
+			d.reservedUntil = time.Now().Add(pool.reservationTimeout)
+		}
+
 		p.Status = Matched
 		p.DistanceToAssignedDriver = haversine(p.Pickup, d.Location)
 		p.AssignedDriver = d
@@ -148,5 +155,6 @@ func (pool *driverPool) releaseDriver(d *driver) error {
 
 	d.State = Available
 	d.reservedFor = nil
+	d.reservedUntil = time.Time{}
 	return nil
 }

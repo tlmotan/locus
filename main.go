@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"time"
 )
 
 type coordinates struct {
@@ -82,7 +83,8 @@ func main() {
 	fmt.Printf("Distance from KLCC to Sunway Pyramid: %.2f km\n", haversine(pointA, pointB))
 
 	pool := driverPool{
-		drivers: drivers,
+		drivers:            drivers,
+		reservationTimeout: 15 * time.Second,
 	}
 	nearest := pool.matchPassenger(&p)
 
