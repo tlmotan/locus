@@ -120,6 +120,7 @@ func (pool *driverPool) matchPassenger(p *passenger) *driver {
 
 	if d != nil {
 		d.State = Reserved
+		d.reservedFor = p
 		p.Status = Matched
 		p.DistanceToAssignedDriver = haversine(p.Pickup, d.Location)
 		p.AssignedDriver = d
@@ -146,5 +147,6 @@ func (pool *driverPool) releaseDriver(d *driver) error {
 	}
 
 	d.State = Available
+	d.reservedFor = nil
 	return nil
 }
