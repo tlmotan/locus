@@ -25,6 +25,7 @@ type driverPool struct {
 	drivers            []driver
 	mu                 sync.Mutex
 	reservationTimeout time.Duration
+	now                func() time.Time
 }
 
 type Status int
@@ -125,7 +126,7 @@ func (pool *driverPool) matchPassenger(p *passenger) *driver {
 		d.reservedFor = p
 
 		if pool.reservationTimeout > 0 {
-			d.reservedUntil = time.Now().Add(pool.reservationTimeout)
+			d.reservedUntil = pool.currentTime().Add(pool.reservationTimeout)
 		}
 
 		p.Status = Matched
@@ -157,4 +158,12 @@ func (pool *driverPool) releaseDriver(d *driver) error {
 	d.reservedFor = nil
 	d.reservedUntil = time.Time{}
 	return nil
+}
+
+func (pool *driverPool) currentTime() time.Time {
+	if pool.now == nil {
+		return time.Now()
+	}
+
+	return pool.now()
 }
