@@ -142,3 +142,59 @@ func TestReservationExpires(t *testing.T) {
 		t.Errorf("after 15s: distance is %v, want 0", p.DistanceToAssignedDriver)
 	}
 }
+
+func TestExpiredDriverIsMatchedAgain(t *testing.T) {
+	current := time.Date(2026, 12, 12, 10, 0, 0, 0, time.UTC)
+	pool := driverPool{
+		drivers: []driver{
+			{ID: "driver-1", State: Available, Location: coordinates{Latitude: 3.0596, Longitude: 101.6912}},
+		},
+		reservationTimeout: 15 * time.Second,
+		now:                func() time.Time { return current },
+	}
+	p := []passenger{
+		{ID: "passenger-1", Pickup: bukitJalilStadium},
+		{ID: "passenger-2", Pickup: bukitJalilStadium},
+	}
+
+	d1 := pool.matchPassenger(&p[0])
+
+	if d1 == nil {
+		t.Fatalf("match: got nil, want driver-1")
+	}
+
+	if d1.ID != "driver-1" {
+		t.Errorf("Driver is not driver-1")
+	}
+
+	d2 := pool.matchPassenger(&p[1])
+	if d2 != nil {
+		t.Errorf("want nil, got %s. There so be no drivers available and is still reserved", d2.ID)
+	}
+
+	current = current.Add(15 * time.Second)
+
+	d3 := pool.matchPassenger(&p[1])
+	if d3 == nil {
+		t.Fatalf("after 15s: got nil, want driver-1")
+	}
+	if d3.ID != "driver-1" {
+		t.Errorf("after 15s: got %s, want driver-1", d3.ID)
+	}
+
+	// The driver is now held for passenger-2.
+	if d3.reservedFor != &p[1] {
+		t.Errorf("after 15s: driver is not held for passenger-2")
+	}
+	if p[1].Status != Matched {
+		t.Errorf("after 15s: passenger-2 status is %v, want %v", p[1].Status, Matched)
+	}
+
+	// passenger-1 lost the driver and is waiting again.
+	if p[0].Status != Pending {
+		t.Errorf("after 15s: passenger-1 status is %v, want %v", p[0].Status, Pending)
+	}
+	if p[0].AssignedDriver != nil {
+		t.Errorf("after 15s: passenger-1 still has driver %s", p[0].AssignedDriver.ID)
+	}
+}

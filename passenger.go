@@ -119,6 +119,10 @@ func (pool *driverPool) matchPassenger(p *passenger) *driver {
 		return nil
 	}
 
+	if pool.reservationTimeout > 0 {
+		pool.expireLocked(pool.currentTime())
+	}
+
 	d := linearSearch(p.Pickup, pool.drivers)
 
 	if d != nil {
@@ -173,6 +177,11 @@ func (pool *driverPool) expireReservations() int {
 	defer pool.mu.Unlock()
 
 	now := pool.currentTime()
+	return pool.expireLocked(now)
+}
+
+// caller must already hold pool.mu
+func (pool *driverPool) expireLocked(now time.Time) int {
 	var counter = 0
 
 	for i := range pool.drivers {
