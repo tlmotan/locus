@@ -167,3 +167,30 @@ func (pool *driverPool) currentTime() time.Time {
 
 	return pool.now()
 }
+
+func (pool *driverPool) expireReservations() int {
+	pool.mu.Lock()
+	defer pool.mu.Unlock()
+
+	now := pool.currentTime()
+	var counter = 0
+
+	for i := range pool.drivers {
+		d := &pool.drivers[i]
+		if d.State == Reserved && !d.reservedUntil.IsZero() && !d.reservedUntil.After(now) {
+			counter += 1
+
+			if d.reservedFor != nil {
+				d.reservedFor.Status = Pending
+				d.reservedFor.AssignedDriver = nil
+				d.reservedFor.DistanceToAssignedDriver = 0
+			}
+
+			d.State = Available
+			d.reservedFor = nil
+			d.reservedUntil = time.Time{}
+		}
+	}
+
+	return counter
+}

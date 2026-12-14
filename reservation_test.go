@@ -89,3 +89,56 @@ func TestDriverTimeout(t *testing.T) {
 		})
 	}
 }
+
+// TestReservationExpires checks that a reservation is kept until its deadline
+// and is undone once the deadline is reached. The test moves a fake clock
+// forward, so it does not have to wait.
+func TestReservationExpires(t *testing.T) {
+	current := time.Date(2026, 12, 12, 10, 0, 0, 0, time.UTC)
+	pool := driverPool{
+		drivers: []driver{
+			{ID: "driver-1", State: Available, Location: coordinates{Latitude: 3.0596, Longitude: 101.6912}},
+		},
+		reservationTimeout: 15 * time.Second,
+		now:                func() time.Time { return current },
+	}
+	p := passenger{ID: "passenger-1", Pickup: bukitJalilStadium}
+
+	d := pool.matchPassenger(&p)
+	if d == nil {
+		t.Fatalf("match: got nil, want driver-1")
+	}
+
+	// One second before the deadline: nothing expires.
+	current = current.Add(14 * time.Second)
+	if got := pool.expireReservations(); got != 0 {
+		t.Errorf("after 14s: expired %d reservations, want 0", got)
+	}
+	if d.State != Reserved {
+		t.Errorf("after 14s: driver state is %v, want %v", d.State, Reserved)
+	}
+
+	// At the deadline: the driver is freed and the passenger waits again.
+	current = current.Add(1 * time.Second)
+	if got := pool.expireReservations(); got != 1 {
+		t.Errorf("after 15s: expired %d reservations, want 1", got)
+	}
+	if d.State != Available {
+		t.Errorf("after 15s: driver state is %v, want %v", d.State, Available)
+	}
+	if d.reservedFor != nil {
+		t.Errorf("after 15s: driver is still held for %s", d.reservedFor.ID)
+	}
+	if !d.reservedUntil.IsZero() {
+		t.Errorf("after 15s: reservedUntil is %v, want empty", d.reservedUntil)
+	}
+	if p.Status != Pending {
+		t.Errorf("after 15s: passenger status is %v, want %v", p.Status, Pending)
+	}
+	if p.AssignedDriver != nil {
+		t.Errorf("after 15s: passenger still has driver %s", p.AssignedDriver.ID)
+	}
+	if p.DistanceToAssignedDriver != 0 {
+		t.Errorf("after 15s: distance is %v, want 0", p.DistanceToAssignedDriver)
+	}
+}
