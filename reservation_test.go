@@ -1,6 +1,7 @@
 package main
 
 import (
+	"sync"
 	"testing"
 	"time"
 )
@@ -196,5 +197,76 @@ func TestExpiredDriverIsMatchedAgain(t *testing.T) {
 	}
 	if p[0].AssignedDriver != nil {
 		t.Errorf("after 15s: passenger-1 still has driver %s", p[0].AssignedDriver.ID)
+	}
+}
+
+func TestConcurrentMatchingWithExpiry(t *testing.T) {
+	var wg sync.WaitGroup
+	ds := generateDrivers(50, bukitJalilStadium, Available)
+	passengers := pendingPassengers(100, bukitJalilStadium)
+
+	pool := driverPool{
+		drivers:            ds,
+		reservationTimeout: 1 * time.Nanosecond,
+	}
+
+	for i := range passengers {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			pool.matchPassenger(&passengers[i])
+		}()
+	}
+
+	for range 20 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			pool.expireReservations()
+		}()
+	}
+	wg.Wait()
+
+	// Drivers and passengers must still agree: every reserved driver is held
+	// for a matched passenger who points back at that same driver.
+	for i := range pool.drivers {
+		// Take the address: a copy would never equal AssignedDriver.
+		driver := &pool.drivers[i]
+		if driver.State != Reserved {
+			continue
+		}
+
+		passenger := driver.reservedFor
+		if passenger == nil {
+			t.Errorf("%s is Reserved but held for nobody", driver.ID)
+			continue
+		}
+
+		if passenger.Status != Matched {
+			t.Errorf("%s is held for %s, whose status is %v, want %v", driver.ID, passenger.ID, passenger.Status, Matched)
+		}
+
+		if passenger.AssignedDriver != driver {
+			t.Errorf("%s is held for %s, but that passenger does not point back at it", driver.ID, passenger.ID)
+		}
+	}
+
+	// The same check from the passenger's side. It catches a passenger who is
+	// still Matched after losing the driver, which the loop above cannot see.
+	for i := range passengers {
+		passenger := &passengers[i]
+		if passenger.Status != Matched {
+			continue
+		}
+
+		driver := passenger.AssignedDriver
+		if driver == nil {
+			t.Errorf("%s is Matched but has no driver", passenger.ID)
+			continue
+		}
+
+		if driver.reservedFor != passenger {
+			t.Errorf("%s is matched to %s, but that driver is not held for them", passenger.ID, driver.ID)
+		}
 	}
 }
