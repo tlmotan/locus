@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"sync"
+	"time"
 )
 
 // const
@@ -21,8 +22,10 @@ type passenger struct {
 }
 
 type driverPool struct {
-	drivers []driver
-	mu      sync.Mutex
+	drivers            []driver
+	mu                 sync.Mutex
+	reservationTimeout time.Duration
+	now                func() time.Time
 }
 
 type Status int
@@ -116,10 +119,20 @@ func (pool *driverPool) matchPassenger(p *passenger) *driver {
 		return nil
 	}
 
+	if pool.reservationTimeout > 0 {
+		pool.expireLocked(pool.currentTime())
+	}
+
 	d := linearSearch(p.Pickup, pool.drivers)
 
 	if d != nil {
 		d.State = Reserved
+		d.reservedFor = p
+
+		if pool.reservationTimeout > 0 {
+			d.reservedUntil = pool.currentTime().Add(pool.reservationTimeout)
+		}
+
 		p.Status = Matched
 		p.DistanceToAssignedDriver = haversine(p.Pickup, d.Location)
 		p.AssignedDriver = d
@@ -146,5 +159,47 @@ func (pool *driverPool) releaseDriver(d *driver) error {
 	}
 
 	d.State = Available
+	d.reservedFor = nil
+	d.reservedUntil = time.Time{}
 	return nil
+}
+
+func (pool *driverPool) currentTime() time.Time {
+	if pool.now == nil {
+		return time.Now()
+	}
+
+	return pool.now()
+}
+
+func (pool *driverPool) expireReservations() int {
+	pool.mu.Lock()
+	defer pool.mu.Unlock()
+
+	now := pool.currentTime()
+	return pool.expireLocked(now)
+}
+
+// caller must already hold pool.mu
+func (pool *driverPool) expireLocked(now time.Time) int {
+	var counter = 0
+
+	for i := range pool.drivers {
+		d := &pool.drivers[i]
+		if d.State == Reserved && !d.reservedUntil.IsZero() && !d.reservedUntil.After(now) {
+			counter += 1
+
+			if d.reservedFor != nil {
+				d.reservedFor.Status = Pending
+				d.reservedFor.AssignedDriver = nil
+				d.reservedFor.DistanceToAssignedDriver = 0
+			}
+
+			d.State = Available
+			d.reservedFor = nil
+			d.reservedUntil = time.Time{}
+		}
+	}
+
+	return counter
 }

@@ -801,8 +801,13 @@ func BenchmarkMatchPassengerParallel(b *testing.B) {
 		pool := driverPool{
 			drivers: allDrivers,
 		}
+		// One passenger per goroutine, reset every loop. A driver keeps a
+		// pointer to its passenger, so a passenger created inside the loop
+		// would be allocated on the heap each time, and the benchmark would
+		// measure that allocation as well as the match.
+		var p passenger
 		for pb.Next() {
-			p := passenger{
+			p = passenger{
 				Status: Pending,
 				Pickup: bukitJalilStadium,
 			}
@@ -818,9 +823,11 @@ func BenchmarkMatchPassengerSharedPool(b *testing.B) {
 		drivers: allDrivers,
 	}
 	b.RunParallel(func(pb *testing.PB) {
-
+		// One passenger per goroutine, reset every loop, for the same reason
+		// as in BenchmarkMatchPassengerParallel.
+		var p passenger
 		for pb.Next() {
-			p := passenger{
+			p = passenger{
 				Status: Pending,
 				Pickup: bukitJalilStadium,
 			}
@@ -828,5 +835,4 @@ func BenchmarkMatchPassengerSharedPool(b *testing.B) {
 			pool.releaseDriver(d)
 		}
 	})
-
 }
