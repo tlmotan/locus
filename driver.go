@@ -18,6 +18,11 @@ type driver struct {
 	// of the driver's JSON.
 	reservedFor   *passenger
 	reservedUntil time.Time
+
+	// reservationNumber counts how many times this driver has been reserved.
+	// It only goes up: release and expiry leave it alone, so an old number can
+	// never become the current one again.
+	reservationNumber int
 }
 
 type vehicle struct {

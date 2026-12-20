@@ -200,6 +200,54 @@ func TestExpiredDriverIsMatchedAgain(t *testing.T) {
 	}
 }
 
+// TestReservationNumberGoesUp checks that every reservation of a driver gets a
+// higher number than the last, and that release and expiry do not change it.
+func TestReservationNumberGoesUp(t *testing.T) {
+	current := time.Date(2026, 12, 19, 10, 0, 0, 0, time.UTC)
+	pool := driverPool{
+		drivers:            generateDrivers(1, bukitJalilStadium, Available),
+		reservationTimeout: 15 * time.Second,
+		now:                func() time.Time { return current },
+	}
+	passengers := pendingPassengers(3, bukitJalilStadium)
+	d := &pool.drivers[0]
+
+	check := func(when string, want int) {
+		t.Helper()
+		if d.reservationNumber != want {
+			t.Errorf("%s: reservation number is %d, want %d", when, d.reservationNumber, want)
+		}
+	}
+	match := func(p *passenger) {
+		t.Helper()
+		if pool.matchPassenger(p) == nil {
+			t.Fatalf("match %s: got nil, want driver-1", p.ID)
+		}
+	}
+
+	check("before any match", 0)
+
+	match(&passengers[0])
+	check("first match", 1)
+
+	if err := pool.releaseDriver(d); err != nil {
+		t.Fatalf("release: unexpected error: %v", err)
+	}
+	check("after release", 1)
+
+	match(&passengers[1])
+	check("second match", 2)
+
+	current = current.Add(15 * time.Second)
+	if got := pool.expireReservations(); got != 1 {
+		t.Fatalf("expire: freed %d drivers, want 1", got)
+	}
+	check("after expiry", 2)
+
+	match(&passengers[2])
+	check("third match", 3)
+}
+
 func TestConcurrentMatchingWithExpiry(t *testing.T) {
 	var wg sync.WaitGroup
 	ds := generateDrivers(50, bukitJalilStadium, Available)

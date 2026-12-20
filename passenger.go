@@ -128,6 +128,7 @@ func (pool *driverPool) matchPassenger(p *passenger) *driver {
 	if d != nil {
 		d.State = Reserved
 		d.reservedFor = p
+		d.reservationNumber++
 
 		if pool.reservationTimeout > 0 {
 			d.reservedUntil = pool.currentTime().Add(pool.reservationTimeout)
